@@ -1,6 +1,6 @@
 import { useRef } from "react";
 
-function Card({ t, d, tags, href }) {
+function Card({ t, d, tags, href, downloadHref }) {
   const ref = useRef(null);
 
   const move = (event) => {
@@ -32,11 +32,23 @@ function Card({ t, d, tags, href }) {
         ))}
       </div>
 
-      {href && (
-        <p style={{ marginTop: 12 }}>
-          <a className="btn" href={href}>
-            Open
-          </a>
+      {(href || downloadHref) && (
+        <p style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 10 }}>
+          {href && (
+            <a
+              className={downloadHref ? "btn ghost btn-cyan" : "btn"}
+              href={href}
+              target={downloadHref ? "_blank" : undefined}
+              rel={downloadHref ? "noopener noreferrer" : undefined}
+            >
+              {downloadHref ? "View PDF" : "Open"}
+            </a>
+          )}
+          {downloadHref && (
+            <a className="btn btn-dual" href={downloadHref} download>
+              Download
+            </a>
+          )}
         </p>
       )}
     </article>

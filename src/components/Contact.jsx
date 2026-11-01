@@ -1,31 +1,354 @@
 import { useState } from "react";
+import {
+  FiSend,
+  FiMail,
+  FiCheck,
+  FiCopy,
+  FiAlertCircle,
+  FiUser,
+  FiMessageSquare,
+  FiCheckCircle,
+  FiClock,
+  FiCornerDownRight,
+} from "react-icons/fi";
+import { FaDiscord, FaBolt } from "react-icons/fa";
+import { sendEmailDirect, TARGET_EMAIL } from "../utils/sendEmail";
+
+const TOPICS = [
+  "General Inquiry",
+  "Discord Bot Suite / Commission",
+  "Web Development & Frontend",
+  "Collaboration & Team Up",
+  "Website Feedback / Suggestions",
+  "Other",
+];
 
 function Contact() {
-  const [ok, setOk] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [topic, setTopic] = useState("General Inquiry");
+  const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [submittedData, setSubmittedData] = useState(null);
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+    setSubmitting(true);
+
+    const formattedSubject = `[Website Contact] ${topic} - from ${name || "Visitor"}`;
+
+    const res = await sendEmailDirect({
+      name,
+      email,
+      subject: formattedSubject,
+      message,
+      type: "Contact Page",
+      extra: {
+        Topic: topic,
+      },
+    });
+
+    const mailtoUrl = `mailto:${TARGET_EMAIL}?subject=${encodeURIComponent(
+      formattedSubject
+    )}&body=${encodeURIComponent(
+      `Hi Saransh,\n\nName: ${name}\nEmail: ${email}\nTopic: ${topic}\n\nMessage:\n${message}\n\nSent via BattamizDill Contact Page`
+    )}`;
+
+    setSubmitting(false);
+    setSubmittedData({
+      name,
+      email,
+      topic,
+      message,
+      mailtoUrl,
+      result: res,
+    });
+  };
+
+  const handleCopyEmail = () => {
+    navigator.clipboard.writeText(TARGET_EMAIL);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2400);
+  };
+
+  const handleReset = () => {
+    setSubmittedData(null);
+    setMessage("");
+  };
 
   return (
-    <>
-      <h2>Contact</h2>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          setOk(true);
-        }}
-      >
-        <input placeholder="Your name" required />
-        <input type="email" placeholder="Email" required />
-        <textarea rows="5" placeholder="Tell me about your project" required />
-        <button className="btn" style={{ width: "fit-content" }}>
-          Send message
-        </button>
+    <div className="contact-page-wrapper">
+      {/* Header Banner */}
+      <div className="contact-page-header">
+        <div className="contact-header-badge">
+          <FaBolt />
+          <span>Direct Contact · Instant Inbox Delivery</span>
+        </div>
+        <h2 className="contact-page-title">Get in Touch with Saransh</h2>
+        <p className="contact-page-desc">
+          Have an inquiry, custom project, Discord bot commission, or just want
+          to connect? Drop a message below and it delivers directly into my
+          Gmail inbox!
+        </p>
+      </div>
 
-        {ok && (
-          <p style={{ color: "#ffb3bf" }}>
-            Thanks! Connect the form to your email service to receive messages.
-          </p>
-        )}
-      </form>
-    </>
+      <div className="contact-main-grid">
+        {/* Left Column: Quick Info Cards */}
+        <div className="contact-info-column">
+          {/* Direct Email Card */}
+          <div className="contact-info-card">
+            <div className="contact-card-icon-wrap email">
+              <FiMail />
+            </div>
+            <div className="contact-card-content">
+              <span className="contact-card-label">Direct Mailbox</span>
+              <strong className="contact-card-value">{TARGET_EMAIL}</strong>
+              <div className="contact-card-actions">
+                <button
+                  type="button"
+                  className={`btn ghost contact-btn-sm ${copied ? "copied" : ""}`}
+                  onClick={handleCopyEmail}
+                  title="Copy email address"
+                >
+                  {copied ? <FiCheck /> : <FiCopy />}
+                  <span>{copied ? "Copied!" : "Copy"}</span>
+                </button>
+                <a
+                  href={`mailto:${TARGET_EMAIL}`}
+                  className="btn ghost contact-btn-sm"
+                  title="Open mail draft in your email app"
+                >
+                  <FiCornerDownRight />
+                  <span>Mail App</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          {/* Discord Community Card */}
+          <div className="contact-info-card">
+            <div className="contact-card-icon-wrap discord">
+              <FaDiscord />
+            </div>
+            <div className="contact-card-content">
+              <span className="contact-card-label">Discord Community</span>
+              <strong className="contact-card-value">Rainfall / Baddie Cafe</strong>
+              <div className="contact-card-actions">
+                <a
+                  href="https://discord.gg/rainfall"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn ghost contact-btn-sm"
+                >
+                  <FaDiscord />
+                  <span>Join Server</span>
+                </a>
+              </div>
+            </div>
+          </div>
+
+          {/* Response Time Guarantee */}
+          <div className="contact-info-card">
+            <div className="contact-card-icon-wrap time">
+              <FiClock />
+            </div>
+            <div className="contact-card-content">
+              <span className="contact-card-label">Response Time</span>
+              <strong className="contact-card-value">Under 24 Hours</strong>
+              <p className="contact-card-subtext">
+                Active in IST timezone (New Delhi, India). High-priority inquiries receive same-day replies.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Column: Submission Form or Success View */}
+        <div className="contact-form-column">
+          <div className="contact-card-surface">
+            {submittedData ? (
+              /* Success / Result State */
+              <div className="contact-success-box">
+                <div
+                  className={`contact-success-glow-icon ${
+                    submittedData.result?.needsActivation ? "warning" : ""
+                  }`}
+                >
+                  {submittedData.result?.needsActivation ? (
+                    <FiAlertCircle />
+                  ) : (
+                    <FiCheck />
+                  )}
+                </div>
+
+                {submittedData.result?.success ? (
+                  <>
+                    <h3 className="contact-success-heading" style={{ color: "#34d399" }}>
+                      Message Delivered to Saransh's Mailbox!
+                    </h3>
+                    <p className="contact-success-text">
+                      Your message has been sent directly to{" "}
+                      <strong>{TARGET_EMAIL}</strong>. I will review it and reply back to you at{" "}
+                      <strong>{submittedData.email}</strong> shortly!
+                    </p>
+                    <div className="contact-status-pill success">
+                      <FiCheckCircle />
+                      <span>Direct Inbox Delivery Confirmed</span>
+                    </div>
+                  </>
+                ) : submittedData.result?.needsActivation ? (
+                  <>
+                    <h3 className="contact-success-heading" style={{ color: "#fbbf24" }}>
+                      Message Logged · One-Time Gmail Activation Sent
+                    </h3>
+                    <p className="contact-success-text">
+                      FormSubmit sent a one-time activation link to{" "}
+                      <strong>{TARGET_EMAIL}</strong>. Please open your Gmail and click{" "}
+                      <em>"Activate Form"</em> once to enable instant inbox delivery for all future messages!
+                    </p>
+                    <div className="contact-status-pill warning">
+                      <FiAlertCircle />
+                      <span>Check {TARGET_EMAIL} to activate</span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <h3 className="contact-success-heading">Message Prepared!</h3>
+                    <p className="contact-success-text">
+                      You can also send this message via your email client using the button below:
+                    </p>
+                  </>
+                )}
+
+                <div className="contact-success-btn-group">
+                  <a
+                    href={submittedData.mailtoUrl}
+                    className="btn contact-btn-draft"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <FiMail />
+                    <span>
+                      {submittedData.result?.success
+                        ? "Open Email App Draft (Optional Copy)"
+                        : "Open Email Draft to Send"}
+                    </span>
+                  </a>
+
+                  <button
+                    type="button"
+                    className="btn ghost contact-btn-reset"
+                    onClick={handleReset}
+                  >
+                    + Send Another Message
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* Input Form */
+              <form className="contact-form-body" onSubmit={handleSubmit}>
+                <div className="contact-input-grid">
+                  {/* Name field */}
+                  <div className="contact-field-group">
+                    <label className="contact-field-label" htmlFor="contact-name">
+                      <FiUser />
+                      <span>Your Name *</span>
+                    </label>
+                    <input
+                      id="contact-name"
+                      type="text"
+                      className="contact-text-input"
+                      placeholder="e.g. Alex Hunter"
+                      required
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                    />
+                  </div>
+
+                  {/* Email field */}
+                  <div className="contact-field-group">
+                    <label className="contact-field-label" htmlFor="contact-email">
+                      <FiMail />
+                      <span>Your Email Address *</span>
+                    </label>
+                    <input
+                      id="contact-email"
+                      type="email"
+                      className="contact-text-input"
+                      placeholder="you@example.com"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                {/* Topic / Subject Select */}
+                <div className="contact-field-group">
+                  <label className="contact-field-label" htmlFor="contact-topic">
+                    <FiMessageSquare />
+                    <span>Topic / Inquiry Type</span>
+                  </label>
+                  <select
+                    id="contact-topic"
+                    className="contact-select-input"
+                    value={topic}
+                    onChange={(e) => setTopic(e.target.value)}
+                  >
+                    {TOPICS.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Message Textarea */}
+                <div className="contact-field-group">
+                  <div className="contact-label-with-count">
+                    <label className="contact-field-label" htmlFor="contact-message">
+                      <FiMessageSquare />
+                      <span>Your Message *</span>
+                    </label>
+                    <span className="contact-char-indicator">
+                      {message.length} chars
+                    </span>
+                  </div>
+                  <textarea
+                    id="contact-message"
+                    rows="6"
+                    className="contact-textarea-input"
+                    placeholder="Tell me about your project, idea, or questions..."
+                    required
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
+                  />
+                </div>
+
+                {/* Submit Row */}
+                <div className="contact-submit-row">
+                  <button
+                    type="submit"
+                    className="btn contact-submit-btn"
+                    disabled={submitting}
+                  >
+                    <FiSend />
+                    <span>
+                      {submitting ? "Sending directly to Saransh..." : "Send Message Directly"}
+                    </span>
+                  </button>
+
+                  <div className="contact-deliver-guarantee">
+                    <FiCheckCircle />
+                    <span>Direct Gmail delivery to Saranshgupta14.sg@gmail.com</span>
+                  </div>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
 

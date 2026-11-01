@@ -7,8 +7,10 @@ import {
   FiCheck,
   FiCopy,
   FiThumbsUp,
+  FiAlertCircle,
 } from "react-icons/fi";
 import { FaDiscord, FaLightbulb, FaMagic } from "react-icons/fa";
+import { sendEmailDirect, TARGET_EMAIL } from "../utils/sendEmail";
 
 const TABS = [
   {
@@ -94,6 +96,7 @@ function Collaborate({ isHomeSection = false }) {
   const [copied, setCopied] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submittedData, setSubmittedData] = useState(null);
+  const [senderEmail, setSenderEmail] = useState("");
 
   // Community Wishlist State
   const [communityIdeas, setCommunityIdeas] = useState(() => {
@@ -202,6 +205,7 @@ function Collaborate({ isHomeSection = false }) {
       body = `Hi Saransh,\n\nI have a suggestion on what to change / add to your website or bots:\n\n` +
         `• Category: ${sugCategory}\n` +
         `• From: ${author}\n` +
+        `• Email: ${senderEmail}\n` +
         `• Contact Info: ${sugContact || "None provided"}\n` +
         `• Priority / Impact: ${sugPriority}\n` +
         `• Show on Public Board: ${sugPublic ? "Yes" : "No"}\n\n` +
@@ -212,6 +216,7 @@ function Collaborate({ isHomeSection = false }) {
       body = `Hi Saransh,\n\nWe would like to discuss an opportunity / job offer with you:\n\n` +
         `• Company: ${jobCompany}\n` +
         `• Role: ${jobRole}\n` +
+        `• Sender Email: ${senderEmail}\n` +
         `• Type: ${jobType} (${jobLocation})\n` +
         `• Compensation: ${jobSalary || "To be discussed"}\n` +
         `• Timeline / Urgency: ${jobUrgency}\n` +
@@ -224,6 +229,7 @@ function Collaborate({ isHomeSection = false }) {
       body = `Hi Saransh,\n\nI have a freelance project / work commission for you:\n\n` +
         `• Project: ${workTitle || "Custom Project"}\n` +
         `• Type: ${workType}\n` +
+        `• Sender Email: ${senderEmail}\n` +
         `• Estimated Budget: ${workBudget}\n` +
         `• Timeline: ${workTimeline}\n` +
         `• Reference / Specs: ${workLink || "None provided"}\n` +
@@ -235,6 +241,7 @@ function Collaborate({ isHomeSection = false }) {
       body = `Hi Saransh,\n\nI'd like to share my portfolio and team up with you:\n\n` +
         `• Name: ${collabName}\n` +
         `• Role / Superpower: ${collabRole}\n` +
+        `• Email: ${senderEmail}\n` +
         `• Portfolio / GitHub: ${collabPortfolioUrl}\n` +
         `• Collaboration Goal: ${collabGoal}\n` +
         `• My Tech Stack / Skills: ${collabSkills}\n` +
@@ -251,7 +258,7 @@ function Collaborate({ isHomeSection = false }) {
     setSubmitting(true);
 
     const { subject, body } = compileProposal();
-    const mailtoUrl = `mailto:Saranshgupta14.sg@gmail.com?subject=${encodeURIComponent(
+    const mailtoUrl = `mailto:${TARGET_EMAIL}?subject=${encodeURIComponent(
       subject
     )}&body=${encodeURIComponent(body)}`;
 
@@ -299,6 +306,34 @@ function Collaborate({ isHomeSection = false }) {
       setCommunityIdeas((prev) => [newIdea, ...prev]);
     }
 
+    // Direct email dispatch to Saransh's mailbox
+    let emailResult = null;
+    try {
+      emailResult = await sendEmailDirect({
+        name: proposalRecord.name,
+        email: senderEmail,
+        subject,
+        message: body,
+        type: activeTab,
+        extra: {
+          Contact_Handle:
+            activeTab === "suggestion"
+              ? sugContact
+              : activeTab === "job"
+              ? jobContact
+              : activeTab === "work"
+              ? workContact
+              : collabContact,
+        },
+      });
+    } catch (err) {
+      console.error("Direct email dispatch failed:", err);
+      emailResult = {
+        success: false,
+        message: err.message || "Failed to deliver directly.",
+      };
+    }
+
     // Try posting to Netlify function (graceful fallback)
     try {
       await fetch("/.netlify/functions/collaborate", {
@@ -325,7 +360,7 @@ function Collaborate({ isHomeSection = false }) {
     }
 
     setSubmitting(false);
-    setSubmittedData({ subject, body, mailtoUrl });
+    setSubmittedData({ subject, body, mailtoUrl, emailResult });
   };
 
   const handleCopyText = () => {
@@ -398,14 +433,54 @@ function Collaborate({ isHomeSection = false }) {
         {submittedData ? (
           /* ================= SUCCESS STATE ================= */
           <div className="collab-success-panel">
-            <div className="collab-success-glow-icon">
-              <FiCheck />
+            <div
+              className={`collab-success-glow-icon ${
+                submittedData.emailResult?.needsActivation ? "warning" : ""
+              }`}
+            >
+              {submittedData.emailResult?.needsActivation ? (
+                <FiAlertCircle />
+              ) : (
+                <FiCheck />
+              )}
             </div>
-            <h3 className="collab-success-title">Proposal Prepared &amp; Logged!</h3>
-            <p className="collab-success-subtitle">
-              Your submission has been formatted. Choose how you'd like to deliver it
-              to Saransh:
-            </p>
+
+            {submittedData.emailResult?.success ? (
+              <>
+                <h3 className="collab-success-title" style={{ color: "#34d399" }}>
+                  Message Delivered Directly to Saransh's Mailbox!
+                </h3>
+                <p className="collab-success-subtitle">
+                  Your submission was delivered directly to{" "}
+                  <strong>{TARGET_EMAIL}</strong>. Saransh will review your proposal and reply to you at <strong>{senderEmail}</strong>!
+                </p>
+                <div className="collab-delivery-status-badge success">
+                  <FiCheck />
+                  <span>Delivered to Saransh's Gmail Inbox</span>
+                </div>
+              </>
+            ) : submittedData.emailResult?.needsActivation ? (
+              <>
+                <h3 className="collab-success-title" style={{ color: "#fbbf24" }}>
+                  Submission Logged · One-Time Gmail Activation Link Sent
+                </h3>
+                <p className="collab-success-subtitle">
+                  FormSubmit sent a one-time activation link to <strong>{TARGET_EMAIL}</strong>.
+                  Please open your Gmail and click <em>"Activate Form"</em> once. After that, all submissions will automatically arrive directly in your inbox!
+                </p>
+                <div className="collab-delivery-status-badge activation">
+                  <FiAlertCircle />
+                  <span>Check {TARGET_EMAIL} to activate</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <h3 className="collab-success-title">Proposal Prepared &amp; Logged!</h3>
+                <p className="collab-success-subtitle">
+                  Your submission has been formatted. Choose how you'd like to deliver it to Saransh:
+                </p>
+              </>
+            )}
 
             {/* Quick Action Buttons */}
             <div className="collab-success-actions">
@@ -416,7 +491,11 @@ function Collaborate({ isHomeSection = false }) {
                 rel="noopener noreferrer"
               >
                 <FiMail />
-                <span>Open in Email (Gmail / Mail Client)</span>
+                <span>
+                  {submittedData.emailResult?.success
+                    ? "Open in Email App (Backup / Extra Copy)"
+                    : "Open Email Draft to Send to Saransh"}
+                </span>
               </a>
 
               <button
@@ -971,6 +1050,22 @@ function Collaborate({ isHomeSection = false }) {
               </div>
             )}
 
+            <div className="collab-form-group full-width">
+              <label className="collab-label" htmlFor="collab-sender-email">
+                Your Email Address *
+              </label>
+              <input
+                id="collab-sender-email"
+                type="email"
+                className="collab-input"
+                placeholder="you@example.com"
+                autoComplete="email"
+                required
+                value={senderEmail}
+                onChange={(event) => setSenderEmail(event.target.value)}
+              />
+            </div>
+
             {/* Bottom Form Actions */}
             <div className="collab-submit-row">
               <button
@@ -981,7 +1076,7 @@ function Collaborate({ isHomeSection = false }) {
                 <FiSend />
                 <span>
                   {submitting
-                    ? "Preparing..."
+                    ? "Sending directly to Saransh..."
                     : activeTab === "suggestion"
                     ? "Submit Suggestion"
                     : activeTab === "job"
@@ -994,7 +1089,9 @@ function Collaborate({ isHomeSection = false }) {
 
               <div className="collab-guarantee">
                 <FaMagic />
-                <span>Direct delivery to Saransh · Quick response within 24h</span>
+                <span>
+                  Delivers directly to Saransh's Gmail inbox · Instant notification
+                </span>
               </div>
             </div>
           </form>

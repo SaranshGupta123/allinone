@@ -1,3 +1,5 @@
+import resumePdf from "./assets/Resume_Saransh-Gupta.pdf";
+
 export const PAGES = ["home", "projects", "resume", "about", "collaborate", "contact"];
 
 export const ME = {
@@ -17,14 +19,14 @@ export const ME = {
 
 export const PROJECTS = [
   {
-    t: "Baddie Cafe Bot Suite",
+    t: "Rainfall Bot Suite",
     d: "Giveaways, invite tracker, temp voice channels, anti-nuke and music bots for a Discord community.",
     tags: ["Discord", "Node.js"],
   },
   {
-    t: "DashboardHub",
-    d: "Multi-tenant admin dashboard with role-based access and license management.",
-    tags: ["React", "Admin"],
+    t: "HinataCore",
+    d: "Feature-rich Discord bot with moderation, automation, utility commands, and server management.",
+    tags: ["Discord.js", "Node.js", "Bot"],
   },
   {
     t: "FORGE — House of Strength",
@@ -56,9 +58,10 @@ export const PROJECTS = [
 export const RESUME = [
   {
     t: "Resume (PDF)",
-    d: "Download my latest one-page resume.",
-    tags: ["Download"],
-    href: "#",
+    d: "Download or view my latest resume.",
+    tags: ["PDF"],
+    href: resumePdf,
+    downloadHref: resumePdf,
   },
   {
     t: "Experience",

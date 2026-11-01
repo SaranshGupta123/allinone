@@ -56,7 +56,7 @@ function Home() {
           ["20+", "Projects", "🔥 High-speed code"],
           ["2+", "Bots live", "🤖 Community servers"],
           ["Dual", "Red & Blue", "⚡ Hinata chakra"],
-          ["24/7", "Battamiz", "💋 Baddie energy"],
+          ["24/7", "BattamizDill", "💋 Midnight vibes"],
         ].map(([number, label, sub]) => (
           <div className="card stat-card" key={label}>
             <h3>{number}</h3>

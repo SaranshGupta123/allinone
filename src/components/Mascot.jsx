@@ -6,8 +6,6 @@ import {
   FiArrowDown,
   FiArrowUp,
   FiCoffee,
-  FiVolume2,
-  FiVolumeX,
   FiPlay,
   FiPause,
   FiX,
@@ -26,7 +24,6 @@ import coffeeSprite from "../assets/mascot/coffee.png";
 import cosplayPhoto from "../assets/mascot/cosplay_photo.jpg";
 import realPortrait from "../assets/mascot/real_portrait.png";
 
-import { playMascotSound } from "../utils/mascotAudio";
 import "./Mascot.css";
 
 const ACTIVITIES = [
@@ -71,7 +68,6 @@ function Mascot() {
   const [showSpeech, setShowSpeech] = useState(true);
   const [showDock, setShowDock] = useState(false); // Collapsed by default for clean mobile view
   const [autoPlay, setAutoPlay] = useState(true);
-  const [isMuted, setIsMuted] = useState(false);
   const [showPhotoModal, setShowPhotoModal] = useState(false);
   const [isWiggling, setIsWiggling] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
@@ -187,15 +183,9 @@ function Mascot() {
         const nextIdx = (cycleActivities.indexOf(prev) + 1) % cycleActivities.length;
         const nextAct = cycleActivities[nextIdx];
         if (nextAct === "reading") say(SPEECHES.reading, 4000);
-        else if (nextAct === "coffee") {
-          say(SPEECHES.coffee, 4000);
-          playMascotSound("coffee", isMuted);
-        } else if (nextAct === "pointing") {
-          say(SPEECHES.pointing, 4000);
-          playMascotSound("sparkle", isMuted);
-        } else if (nextAct === "seeing") {
-          say(SPEECHES.seeing, 3500);
-        }
+        else if (nextAct === "coffee") say(SPEECHES.coffee, 4000);
+        else if (nextAct === "pointing") say(SPEECHES.pointing, 4000);
+        else if (nextAct === "seeing") say(SPEECHES.seeing, 3500);
         return nextAct;
       });
     }, 14000);
@@ -203,14 +193,13 @@ function Mascot() {
     return () => {
       if (autoPlayTimerRef.current) clearInterval(autoPlayTimerRef.current);
     };
-  }, [autoPlay, isJumping, activity, isMuted, say]);
+  }, [autoPlay, isJumping, activity, say]);
 
   // Handle jump between Header and Footer
   const handleJump = useCallback(() => {
     if (isJumping) return;
 
     setIsJumping(true);
-    playMascotSound("jump", isMuted);
 
     const willLandAtFooter = location === "header" || location === "custom";
 
@@ -231,7 +220,6 @@ function Mascot() {
     setTimeout(() => {
       setIsJumping(false);
       setShowShockwave(true);
-      playMascotSound("land", isMuted);
 
       if (willLandAtFooter) {
         setLocation("footer");
@@ -247,7 +235,7 @@ function Mascot() {
 
       setTimeout(() => setShowShockwave(false), 800);
     }, 1250);
-  }, [isJumping, location, isMuted, say]);
+  }, [isJumping, location, say]);
 
   // Switch activity manually
   const selectActivity = (actId) => {
@@ -256,19 +244,14 @@ function Mascot() {
 
     if (actId === "sleeping") {
       say(SPEECHES.sleeping, 4500);
-      playMascotSound("sleep", isMuted);
     } else if (actId === "reading") {
       say(SPEECHES.reading, 4000);
-      playMascotSound("magic", isMuted);
     } else if (actId === "coffee") {
       say(SPEECHES.coffee, 4000);
-      playMascotSound("coffee", isMuted);
     } else if (actId === "pointing") {
       say(SPEECHES.pointing, 4000);
-      playMascotSound("sparkle", isMuted);
     } else if (actId === "seeing") {
       say(SPEECHES.seeing, 3500);
-      playMascotSound("pop", isMuted);
     }
 
     // On mobile, auto-close dock after picking activity so screen remains clear
@@ -287,11 +270,8 @@ function Mascot() {
     if (activity === "sleeping") {
       setActivity("seeing");
       say(SPEECHES.wakeUp, 4500);
-      playMascotSound("magic", isMuted);
       return;
     }
-
-    playMascotSound("pop", isMuted);
 
     // If dock is closed on mobile, open it when character is clicked
     if (isMobile && !showDock) {
@@ -557,18 +537,6 @@ function Mascot() {
             <button
               type="button"
               className="mascot-dock-btn"
-              onClick={() => {
-                setIsMuted(!isMuted);
-                if (isMuted) playMascotSound("sparkle", false);
-              }}
-              title={isMuted ? "Unmute Sound" : "Mute Sound"}
-            >
-              {isMuted ? <FiVolumeX /> : <FiVolume2 />}
-            </button>
-
-            <button
-              type="button"
-              className="mascot-dock-btn"
               onClick={() => setShowPhotoModal(true)}
               title="View original cosplay photo"
             >
@@ -687,23 +655,6 @@ function Mascot() {
                   <FiPlay className="btn-icon" />
                 )}
                 <span>{autoPlay ? "Auto: On" : "Auto: Off"}</span>
-              </button>
-
-              {/* Sound toggle */}
-              <button
-                type="button"
-                className={`mascot-mobile-grid-btn ${!isMuted ? "active" : ""}`}
-                onClick={() => {
-                  setIsMuted(!isMuted);
-                  if (isMuted) playMascotSound("sparkle", false);
-                }}
-              >
-                {!isMuted ? (
-                  <FiVolume2 className="btn-icon" />
-                ) : (
-                  <FiVolumeX className="btn-icon" />
-                )}
-                <span>{!isMuted ? "Sound: On" : "Sound: Muted"}</span>
               </button>
 
               {/* View Cosplay Photo */}
