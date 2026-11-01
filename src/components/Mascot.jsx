@@ -37,7 +37,7 @@ const ACTIVITIES = [
 const SPEECHES = {
   welcome: "Hinata x BattamizDill 🌸💋 Sweet face, savage chakra. Welcome to our midnight red & blue empire!",
   seeing: "Byakugan active! 👀 360° vision seeing right through bad code & mid vibes~",
-  sleeping: "Zzz... even a baddie ninja needs beauty sleep. Wake me only for high-tier gigs 😴💋",
+  sleeping: "Zzz... even a Hinata ninja needs beauty sleep. Wake me only for high-tier gigs 😴💋",
   reading: "📖 Studying the Battamiz stack: Discord bots, React, and deadly Twin Lion APIs!",
   pointing: "👉 Eyes right here, cutie! Check out those projects—pure midnight magic ✨",
   coffee: "🍵 Sipping hot tea with extra attitude before midnight coding missions 💅",
@@ -48,7 +48,7 @@ const SPEECHES = {
   wakeUp: "Yaaawn... *flutters eyes* Ready to cause some gorgeous chaos together? 💖😈",
   clicked: [
     "Hands where Byakugan can see them! 👀💋",
-    "Baddie Cafe royalty 💅 Sweet look, lethal chakra!",
+    "Rainfall royalty 💅 Sweet look, lethal chakra!",
     "Midnight Red & Electric Blue: the official Battamiz aesthetic 🔥⚡",
     "Gentle fist in public, savage architect behind the code 💜🐾",
     "Hinata x BattamizDill: Unapologetic, lethal & obsessed with perfection ✨",
@@ -365,11 +365,11 @@ function Mascot() {
   const containerStyle = {
     ...(location === "custom" && customPos.x !== null
       ? {
-          left: `${customPos.x}px`,
-          top: `${customPos.y}px`,
-          right: "auto",
-          bottom: "auto",
-        }
+        left: `${customPos.x}px`,
+        top: `${customPos.y}px`,
+        right: "auto",
+        bottom: "auto",
+      }
       : {}),
   };
 
@@ -377,9 +377,8 @@ function Mascot() {
     <>
       <div
         ref={containerRef}
-        className={`mascot-container anchor-${location} ${
-          isJumping ? "is-jumping" : ""
-        } ${isMobile ? "is-mobile" : ""}`}
+        className={`mascot-container anchor-${location} ${isJumping ? "is-jumping" : ""
+          } ${isMobile ? "is-mobile" : ""}`}
         data-activity={activity}
         style={containerStyle}
         onMouseDown={handleMouseDown}
@@ -398,9 +397,8 @@ function Mascot() {
         {/* Speech Bubble */}
         {showSpeech && (
           <div
-            className={`mascot-speech-bubble ${
-              location === "header" ? "bubble-down" : "bubble-up"
-            }`}
+            className={`mascot-speech-bubble ${location === "header" ? "bubble-down" : "bubble-up"
+              }`}
             onClick={() => setShowSpeech(false)}
             title="Tap to dismiss"
           >
@@ -490,9 +488,8 @@ function Mascot() {
                 <button
                   key={act.id}
                   type="button"
-                  className={`mascot-dock-btn ${
-                    activity === act.id ? "active" : ""
-                  }`}
+                  className={`mascot-dock-btn ${activity === act.id ? "active" : ""
+                    }`}
                   onClick={() => selectActivity(act.id)}
                   title={act.label}
                 >
@@ -615,9 +612,8 @@ function Mascot() {
                   <button
                     key={act.id}
                     type="button"
-                    className={`mascot-mobile-grid-btn ${
-                      activity === act.id ? "active" : ""
-                    }`}
+                    className={`mascot-mobile-grid-btn ${activity === act.id ? "active" : ""
+                      }`}
                     onClick={() => selectActivity(act.id)}
                   >
                     <Icon className="btn-icon" />

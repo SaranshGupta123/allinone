@@ -5,7 +5,7 @@ export const PAGES = ["home", "projects", "resume", "about", "collaborate", "con
 export const ME = {
   name: "Saransh Gupta",
   role: "Full-stack developer · Discord bots & React · Hinata x BattamizDill",
-  bio: "Sweet face, lethal code. Building high-performance React web apps and Discord bot suites under midnight red & blue neon skies for Baddie Cafe India and beyond.",
+  bio: "Sweet face, lethal code. Building high-performance React web apps and Discord bot suites under midnight red & blue neon skies for Hinata and beyond.",
 
   socials: [
     ["github", "GitHub", "https://github.com/SaranshGupta123"],

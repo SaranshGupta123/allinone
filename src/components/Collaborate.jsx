@@ -273,10 +273,10 @@ function Collaborate({ isHomeSection = false }) {
             ? "Anonymous"
             : sugName || "Visitor"
           : activeTab === "job"
-          ? jobCompany || "Recruiter"
-          : activeTab === "work"
-          ? workTitle || "Client"
-          : collabName || "Creator",
+            ? jobCompany || "Recruiter"
+            : activeTab === "work"
+              ? workTitle || "Client"
+              : collabName || "Creator",
     };
 
     // Save locally
@@ -320,10 +320,10 @@ function Collaborate({ isHomeSection = false }) {
             activeTab === "suggestion"
               ? sugContact
               : activeTab === "job"
-              ? jobContact
-              : activeTab === "work"
-              ? workContact
-              : collabContact,
+                ? jobContact
+                : activeTab === "work"
+                  ? workContact
+                  : collabContact,
         },
       });
     } catch (err) {
@@ -347,10 +347,10 @@ function Collaborate({ isHomeSection = false }) {
             activeTab === "suggestion"
               ? sugContact
               : activeTab === "job"
-              ? jobContact
-              : activeTab === "work"
-              ? workContact
-              : collabContact,
+                ? jobContact
+                : activeTab === "work"
+                  ? workContact
+                  : collabContact,
           summary: body.slice(0, 400),
           isPublic: activeTab === "suggestion" ? sugPublic : false,
         }),
@@ -434,9 +434,8 @@ function Collaborate({ isHomeSection = false }) {
           /* ================= SUCCESS STATE ================= */
           <div className="collab-success-panel">
             <div
-              className={`collab-success-glow-icon ${
-                submittedData.emailResult?.needsActivation ? "warning" : ""
-              }`}
+              className={`collab-success-glow-icon ${submittedData.emailResult?.needsActivation ? "warning" : ""
+                }`}
             >
               {submittedData.emailResult?.needsActivation ? (
                 <FiAlertCircle />
@@ -837,7 +836,7 @@ function Collaborate({ isHomeSection = false }) {
                     <input
                       type="text"
                       className="collab-input"
-                      placeholder="e.g. Baddie Cafe Moderation Bot / SaaS Landing Page"
+                      placeholder="e.g. Rainfall Moderation Bot / SaaS Landing Page"
                       required
                       value={workTitle}
                       onChange={(e) => setWorkTitle(e.target.value)}
@@ -1078,12 +1077,12 @@ function Collaborate({ isHomeSection = false }) {
                   {submitting
                     ? "Sending directly to Saransh..."
                     : activeTab === "suggestion"
-                    ? "Submit Suggestion"
-                    : activeTab === "job"
-                    ? "Send Job Offer"
-                    : activeTab === "work"
-                    ? "Submit Work Proposal"
-                    : "Share Portfolio & Pitch"}
+                      ? "Submit Suggestion"
+                      : activeTab === "job"
+                        ? "Send Job Offer"
+                        : activeTab === "work"
+                          ? "Submit Work Proposal"
+                          : "Share Portfolio & Pitch"}
                 </span>
               </button>
 

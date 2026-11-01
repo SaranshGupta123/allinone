@@ -133,7 +133,7 @@ function Contact() {
             </div>
             <div className="contact-card-content">
               <span className="contact-card-label">Discord Community</span>
-              <strong className="contact-card-value">Rainfall / Baddie Cafe</strong>
+              <strong className="contact-card-value">Rainfall </strong>
               <div className="contact-card-actions">
                 <a
                   href="https://discord.gg/rainfall"
@@ -170,9 +170,8 @@ function Contact() {
               /* Success / Result State */
               <div className="contact-success-box">
                 <div
-                  className={`contact-success-glow-icon ${
-                    submittedData.result?.needsActivation ? "warning" : ""
-                  }`}
+                  className={`contact-success-glow-icon ${submittedData.result?.needsActivation ? "warning" : ""
+                    }`}
                 >
                   {submittedData.result?.needsActivation ? (
                     <FiAlertCircle />
