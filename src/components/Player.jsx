@@ -14,8 +14,7 @@ function Player() {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [volume, setVolume] = useState(DEFAULT_VOL);
-  // Off by default so the 5.4MB background MP4 doesn't lag scroll/GPU on load
-  const [videoEnabled, setVideoEnabled] = useState(false);
+  const [videoEnabled, setVideoEnabled] = useState(true);
   const [customVideoSrc, setCustomVideoSrc] = useState(null);
   const audioRef = useRef(null);
 

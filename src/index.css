@@ -96,7 +96,8 @@ body {
     z-index: 0;
 
     opacity: 0;
-    transition: opacity 1.2s;
+    transform: translateZ(0);
+    transition: opacity 0.8s ease;
 
     pointer-events: none;
 }
@@ -111,10 +112,9 @@ body {
     contain: strict;
 
     background:
-        radial-gradient(ellipse at 15% -5%, rgba(68, 8, 32, .85) 0%, transparent 50%),
-        radial-gradient(ellipse at 85% 0%, rgba(8, 28, 66, .85) 0%, transparent 55%),
-        radial-gradient(circle at 50% 50%, rgba(25, 7, 42, .75) 0%, transparent 70%),
-        linear-gradient(180deg, rgba(4, 1, 8, .55), rgba(10, 3, 20, .72));
+        radial-gradient(circle at 10% 20%, rgba(255, 30, 75, .1) 0%, transparent 45%),
+        radial-gradient(circle at 90% 30%, rgba(0, 229, 255, .1) 0%, transparent 50%),
+        linear-gradient(180deg, rgba(4, 1, 8, .58), rgba(10, 3, 20, .74));
 }
 
 /* =========================================================
