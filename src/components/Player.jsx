@@ -14,19 +14,37 @@ function Player() {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [volume, setVolume] = useState(DEFAULT_VOL);
+  // Off by default so the 5.4MB background MP4 doesn't lag scroll/GPU on load
+  const [videoEnabled, setVideoEnabled] = useState(false);
+  const [customVideoSrc, setCustomVideoSrc] = useState(null);
   const audioRef = useRef(null);
 
-  const setVideo = (src) => {
-    const video = document.getElementById("bgv");
-    video.src = src;
-    video.muted = true;
-    video.style.opacity = 1;
-    video.play().catch(() => {});
-  };
-
   useEffect(() => {
-    if (VIDEO_SRC) setVideo(VIDEO_SRC);
-  }, []);
+    const video = document.getElementById("bgv");
+    if (!video) return;
+
+    const src = customVideoSrc || VIDEO_SRC;
+    if (videoEnabled && src) {
+      video.src = src;
+      video.muted = true;
+      video.style.opacity = 1;
+      video.play().catch(() => {});
+    } else {
+      video.pause();
+      video.style.opacity = 0;
+      video.removeAttribute("src");
+      video.load();
+    }
+
+    const onVis = () => {
+      if (!videoEnabled) return;
+      if (document.hidden) video.pause();
+      else video.play().catch(() => {});
+    };
+
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, [videoEnabled, customVideoSrc]);
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = volume;
@@ -68,13 +86,18 @@ function Player() {
 
   const addVideo = async (event) => {
     const file = event.target.files[0];
-    if (file) setVideo(await readFileAsDataUrl(file));
+    if (file) {
+      const url = await readFileAsDataUrl(file);
+      setCustomVideoSrc(url);
+      setVideoEnabled(true);
+    }
   };
 
   return (
     <div className="player">
       <audio
         ref={audioRef}
+        preload="none"
         src={songs[index]?.src}
         onEnded={() => setIndex((value) => (value + 1) % songs.length)}
         onPause={() => setPlaying(false)}
@@ -118,6 +141,14 @@ function Player() {
               {Math.round(volume * 100)}%
             </span>
           </div>
+
+          <button
+            type="button"
+            className="pl"
+            onClick={() => setVideoEnabled((v) => !v)}
+          >
+            {videoEnabled ? "⚡ Live Video BG: ON (Click for Fast Mode)" : "🎬 Live Video BG: OFF (Fast Mode)"}
+          </button>
 
           <label className="pl">
             + Add songs

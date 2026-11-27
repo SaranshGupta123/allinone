@@ -41,9 +41,9 @@ export const OAUTH_CONFIG = {
   discord: {
     clientId:
       import.meta.env.VITE_DISCORD_CLIENT_ID ||
-      "123456789012345678", // Replace with real Discord Application ID
+      "861115606253043712",
     authUrl: "https://discord.com/api/oauth2/authorize",
-    scope: "identify email",
+    scope: "identify guilds",
   },
   instagram: {
     clientId:

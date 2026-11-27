@@ -1,6 +1,6 @@
 import resumePdf from "./assets/Resume_Saransh-Gupta.pdf";
 
-export const PAGES = ["home", "projects", "resume", "about", "collaborate", "contact"];
+export const PAGES = ["home", "bots", "projects", "resume", "about", "collaborate", "contact"];
 
 export const ME = {
   name: "Saransh Gupta",
@@ -20,13 +20,15 @@ export const ME = {
 export const PROJECTS = [
   {
     t: "Rainfall Bot Suite",
-    d: "Giveaways, invite tracker, temp voice channels, anti-nuke and music bots for a Discord community.",
+    d: "Giveaways, invite tracker, Gemini AI memory, tag rewards, quiz panels, Minecraft status, anti-nuke and 24/7 music bots.",
     tags: ["Discord", "Node.js"],
+    href: "#bots",
   },
   {
     t: "HinataCore",
     d: "Feature-rich Discord bot with moderation, automation, utility commands, and server management.",
     tags: ["Discord.js", "Node.js", "Bot"],
+    href: "#bots",
   },
   {
     t: "FORGE — House of Strength",
@@ -52,6 +54,7 @@ export const PROJECTS = [
     t: "Server Tag Bot",
     d: "Grants roles and pings members who adopt a server tag, with persistent tracking.",
     tags: ["Discord", "Node.js"],
+    href: "#bots",
   },
 ];
 

@@ -62,8 +62,6 @@ function Mascot() {
   const [customPos, setCustomPos] = useState({ x: null, y: null });
   const [isJumping, setIsJumping] = useState(false);
   const [showShockwave, setShowShockwave] = useState(false);
-  const [facing, setFacing] = useState(1); // 1 = right, -1 = left
-  const [tilt, setTilt] = useState(0);
   const [speech, setSpeech] = useState(SPEECHES.welcome);
   const [showSpeech, setShowSpeech] = useState(true);
   const [showDock, setShowDock] = useState(false); // Collapsed by default for clean mobile view
@@ -73,6 +71,10 @@ function Mascot() {
   const [isMobile, setIsMobile] = useState(false);
 
   const containerRef = useRef(null);
+  const avatarRef = useRef(null);
+  const centerRef = useRef({ cx: 0, cy: 0 });
+  const trackRafRef = useRef(0);
+  const dragRafRef = useRef(0);
   const speechTimerRef = useRef(null);
   const autoPlayTimerRef = useRef(null);
   const dragRef = useRef({ isDragging: false, startX: 0, startY: 0, initialX: 0, initialY: 0 });
@@ -129,49 +131,60 @@ function Mascot() {
     };
   }, [say]);
 
-  // Mouse & Touch tracking for "seeing to mouse"
-  const trackTarget = useCallback(
-    (clientX, clientY) => {
-      if (isJumping || !containerRef.current) return;
-
-      const rect = containerRef.current.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
-      const dx = clientX - cx;
-      const dy = clientY - cy;
-
-      if (activity === "seeing" || activity === "pointing") {
-        if (dx < -15) setFacing(-1);
-        else if (dx > 15) setFacing(1);
-
-        const maxTilt = 10;
-        const angle = Math.max(-maxTilt, Math.min(maxTilt, (dx / window.innerWidth) * 20));
-        setTilt(angle);
-
-        const dist = Math.hypot(dx, dy);
-        if (dist < 90 && activity === "seeing" && Math.random() < 0.008) {
-          say("I see you! 👀", 2500);
-        }
-      }
-    },
-    [activity, isJumping, say]
-  );
+  // Keep cached mascot center coordinates updated without calling getBoundingClientRect on every mousemove
+  const refreshCenter = useCallback(() => {
+    if (!containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    centerRef.current = {
+      cx: rect.left + rect.width / 2,
+      cy: rect.top + rect.height / 2,
+    };
+  }, []);
 
   useEffect(() => {
-    const handleMouseMove = (e) => trackTarget(e.clientX, e.clientY);
-    const handleTouchMove = (e) => {
-      if (e.touches && e.touches[0]) {
-        trackTarget(e.touches[0].clientX, e.touches[0].clientY);
+    refreshCenter();
+    window.addEventListener("resize", refreshCenter, { passive: true });
+    return () => window.removeEventListener("resize", refreshCenter);
+  }, [refreshCenter, location, customPos, isMobile]);
+
+  // Zero-re-render mouse tracking via rAF + direct GPU transform
+  useEffect(() => {
+    if (isJumping || (activity !== "seeing" && activity !== "pointing")) return;
+
+    let pendingX = 0;
+    let pendingY = 0;
+
+    const applyLook = () => {
+      trackRafRef.current = 0;
+      if (!avatarRef.current) return;
+      const dx = pendingX - centerRef.current.cx;
+      const dy = pendingY - centerRef.current.cy;
+      const nextFacing = dx < -15 ? -1 : 1;
+      const angle = Math.max(-10, Math.min(10, (dx / (window.innerWidth || 1)) * 20));
+      avatarRef.current.style.transform = `scaleX(${nextFacing}) rotate(${nextFacing * angle}deg)`;
+
+      if (activity === "seeing" && Math.hypot(dx, dy) < 90 && Math.random() < 0.004) {
+        say("I see you! 👀", 2500);
+      }
+    };
+
+    const handleMouseMove = (e) => {
+      pendingX = e.clientX;
+      pendingY = e.clientY;
+      if (!trackRafRef.current) {
+        trackRafRef.current = requestAnimationFrame(applyLook);
       }
     };
 
     window.addEventListener("mousemove", handleMouseMove, { passive: true });
-    window.addEventListener("touchmove", handleTouchMove, { passive: true });
     return () => {
       window.removeEventListener("mousemove", handleMouseMove);
-      window.removeEventListener("touchmove", handleTouchMove);
+      if (trackRafRef.current) {
+        cancelAnimationFrame(trackRafRef.current);
+        trackRafRef.current = 0;
+      }
     };
-  }, [trackTarget]);
+  }, [activity, isJumping, say]);
 
   // Auto-Play activity cycling
   useEffect(() => {
@@ -298,14 +311,18 @@ function Mascot() {
   };
 
   const updateDrag = (clientX, clientY) => {
-    if (!dragRef.current.isDragging) return;
-    const dx = clientX - dragRef.current.startX;
-    const dy = clientY - dragRef.current.startY;
-    const size = isMobile ? 70 : 100;
-    setLocation("custom");
-    setCustomPos({
-      x: Math.max(8, Math.min(window.innerWidth - size - 8, dragRef.current.initialX + dx)),
-      y: Math.max(8, Math.min(window.innerHeight - size - 8, dragRef.current.initialY + dy)),
+    if (!dragRef.current.isDragging || dragRafRef.current) return;
+    dragRafRef.current = requestAnimationFrame(() => {
+      dragRafRef.current = 0;
+      if (!dragRef.current.isDragging) return;
+      const dx = clientX - dragRef.current.startX;
+      const dy = clientY - dragRef.current.startY;
+      const size = isMobile ? 70 : 100;
+      setLocation("custom");
+      setCustomPos({
+        x: Math.max(8, Math.min(window.innerWidth - size - 8, dragRef.current.initialX + dx)),
+        y: Math.max(8, Math.min(window.innerHeight - size - 8, dragRef.current.initialY + dy)),
+      });
     });
   };
 
@@ -409,10 +426,8 @@ function Mascot() {
 
         {/* Mascot Character Avatar */}
         <div
+          ref={avatarRef}
           className={`mascot-avatar ${isWiggling ? "wiggling" : ""}`}
-          style={{
-            transform: `scaleX(${facing}) rotate(${facing * tilt}deg)`,
-          }}
           onClick={handleAvatarClick}
           title="Tap or click to interact!"
         >
@@ -442,6 +457,7 @@ function Mascot() {
             src={currentSprite}
             alt={`Hinata Hyūga - ${activity}`}
             className="mascot-sprite"
+            decoding="async"
             draggable={false}
           />
         </div>

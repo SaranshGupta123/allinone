@@ -30,10 +30,13 @@ function Home() {
           </div>
 
           <div className="hero-cta-group">
-            <a className="btn btn-dual" href="#projects">
+            <a className="btn btn-dual" href="#bots">
+              Discord Bots &amp; Docs
+            </a>
+            <a className="btn ghost btn-cyan" href="#projects">
               View projects
             </a>
-            <a className="btn ghost btn-cyan" href="#collaborate">
+            <a className="btn ghost" href="#collaborate">
               Suggest &amp; Work
             </a>
             <a className="btn ghost" href="#contact">

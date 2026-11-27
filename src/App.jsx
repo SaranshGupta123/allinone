@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import {
   FiSearch,
   FiX,
@@ -10,23 +10,52 @@ import {
   FiSend,
   FiMail,
   FiBriefcase,
+  FiCpu,
 } from "react-icons/fi";
 
 import { PAGES } from "./data";
-import About from "./components/About";
-import Collaborate from "./components/Collaborate";
-import Contact from "./components/Contact";
 import Footer from "./components/Footer";
 import Home from "./components/Home";
 import Player from "./components/Player";
-import Projects from "./components/Projects";
-import Resume from "./components/Resume";
 import Stars from "./components/Stars";
 import Mascot from "./components/Mascot";
 import battamizLogo from "./assets/battamizdill-logo.png";
 
+const Bots = lazy(() => import("./components/Bots"));
+const Projects = lazy(() => import("./components/Projects"));
+const Resume = lazy(() => import("./components/Resume"));
+const About = lazy(() => import("./components/About"));
+const Collaborate = lazy(() => import("./components/Collaborate"));
+const Contact = lazy(() => import("./components/Contact"));
+
 function App() {
+  // Capture Discord OAuth2 Implicit Grant callback (#access_token=...) before hash routing
+  const captureDiscordOAuth = () => {
+    const hash = window.location.hash;
+    if (hash && hash.includes("access_token=")) {
+      const params = new URLSearchParams(hash.slice(1));
+      const accessToken = params.get("access_token");
+      const expiresIn = Number(params.get("expires_in") || 604800);
+      if (accessToken) {
+        sessionStorage.setItem("battamiz_discord_token", accessToken);
+        sessionStorage.setItem(
+          "battamiz_discord_token_exp",
+          String(Date.now() + expiresIn * 1000),
+        );
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}#bots?tab=dashboard`,
+        );
+        return "bots";
+      }
+    }
+    return null;
+  };
+
   const getPage = () => {
+    const oauthTarget = captureDiscordOAuth();
+    if (oauthTarget) return oauthTarget;
     const rawPage = window.location.hash.slice(1);
     const page = rawPage.split("?")[0].split("/")[0];
     return PAGES.includes(page) ? page : "home";
@@ -97,7 +126,7 @@ function App() {
           href="#home"
           onClick={() => setMenuOpen(false)}
         >
-          <img src={battamizLogo} alt="BattamizDill" />
+          <img src={battamizLogo} alt="BattamizDill" width={68} height={68} decoding="async" />
           <div className="logo-text-wrapper">
             <span className="logo-main-text">BattamizDill</span>
             <small className="logo-tag-badge">Hinata x Midnight 🌸⚡</small>
@@ -215,6 +244,7 @@ function App() {
             {PAGES.map((item) => {
               const icons = {
                 home: FiHome,
+                bots: FiCpu,
                 projects: FiFolder,
                 resume: FiFileText,
                 about: FiUser,
@@ -259,12 +289,21 @@ function App() {
       </div>
 
       <main>
-        {page === "home" && <Home />}
-        {page === "projects" && <Projects q={query} />}
-        {page === "resume" && <Resume />}
-        {page === "about" && <About />}
-        {page === "collaborate" && <Collaborate />}
-        {page === "contact" && <Contact />}
+        <Suspense
+          fallback={
+            <div className="empty" style={{ marginTop: 24 }}>
+              Loading…
+            </div>
+          }
+        >
+          {page === "home" && <Home />}
+          {page === "bots" && <Bots />}
+          {page === "projects" && <Projects q={query} />}
+          {page === "resume" && <Resume />}
+          {page === "about" && <About />}
+          {page === "collaborate" && <Collaborate />}
+          {page === "contact" && <Contact />}
+        </Suspense>
       </main>
 
       <Footer />
