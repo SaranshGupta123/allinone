@@ -11,9 +11,11 @@ import {
   FiMail,
   FiBriefcase,
   FiCpu,
+  FiArrowUp,
 } from "react-icons/fi";
 
 import { PAGES } from "./data";
+import { verifyOAuthState } from "./utils/security";
 import Footer from "./components/Footer";
 import Home from "./components/Home";
 import Player from "./components/Player";
@@ -29,14 +31,15 @@ const Collaborate = lazy(() => import("./components/Collaborate"));
 const Contact = lazy(() => import("./components/Contact"));
 
 function App() {
-  // Capture Discord OAuth2 Implicit Grant callback (#access_token=...) before hash routing
+  // Capture Discord OAuth2 Implicit Grant callback (#access_token=...) with CSRF state check
   const captureDiscordOAuth = () => {
     const hash = window.location.hash;
     if (hash && hash.includes("access_token=")) {
       const params = new URLSearchParams(hash.slice(1));
       const accessToken = params.get("access_token");
+      const returnedState = params.get("state");
       const expiresIn = Number(params.get("expires_in") || 604800);
-      if (accessToken) {
+      if (accessToken && verifyOAuthState(returnedState)) {
         sessionStorage.setItem("battamiz_discord_token", accessToken);
         sessionStorage.setItem(
           "battamiz_discord_token_exp",
@@ -49,6 +52,9 @@ function App() {
         );
         return "bots";
       }
+      // Strip tampered/unverified token from URL hash immediately
+      window.history.replaceState(null, "", `${window.location.pathname}#bots`);
+      return "bots";
     }
     return null;
   };
@@ -64,6 +70,28 @@ function App() {
   const [page, setPage] = useState(getPage);
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [showBackTop, setShowBackTop] = useState(false);
+
+  // GPU-friendly scroll progress indicator & floating back-to-top button
+  useEffect(() => {
+    let rafId = 0;
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = 0;
+        const y = window.scrollY || 0;
+        const docH = document.documentElement.scrollHeight - window.innerHeight;
+        setScrollProgress(docH > 0 ? Math.min(100, (y / docH) * 100) : 0);
+        setShowBackTop(y > 420);
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -116,6 +144,11 @@ function App() {
 
   return (
     <>
+      <div
+        className="scroll-progress-bar"
+        style={{ transform: `scaleX(${scrollProgress / 100})` }}
+        aria-hidden="true"
+      />
       <Stars />
       <Player />
       <Mascot />
@@ -288,7 +321,7 @@ function App() {
         </div>
       </div>
 
-      <main>
+      <main key={page} className="page-transition">
         <Suspense
           fallback={
             <div className="empty" style={{ marginTop: 24 }}>
@@ -305,6 +338,16 @@ function App() {
           {page === "contact" && <Contact />}
         </Suspense>
       </main>
+
+      <button
+        type="button"
+        className={`floating-top-btn ${showBackTop ? "visible" : ""}`}
+        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+        aria-label="Scroll back to top"
+        title="Back to top"
+      >
+        <FiArrowUp aria-hidden="true" />
+      </button>
 
       <Footer />
     </>

@@ -12,6 +12,17 @@
   to = "/index.html"
   status = 200
 
+# Security headers (mirrors public/_headers used by Cloudflare Pages)
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Strict-Transport-Security = "max-age=63072000; includeSubDomains; preload"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Cross-Origin-Opener-Policy = "same-origin-allow-popups"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+
 # Cache-control for functions
 [[headers]]
   for = "/.netlify/functions/*"

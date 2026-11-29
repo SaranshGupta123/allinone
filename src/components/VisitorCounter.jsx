@@ -22,22 +22,42 @@ function VisitorCounter() {
     const fetchLiveCount = async () => {
       let finalCount = null;
 
-      // 1. First attempt: Netlify Function endpoint
+      // 1. Primary: Cloudflare Pages Edge Function (/api/visitor-count)
       try {
-        const netlifyRes = await fetch("/.netlify/functions/visitor-count", {
+        const cfRes = await fetch("/api/visitor-count", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
         });
 
-        if (netlifyRes.ok) {
-          const netlifyData = await netlifyRes.json();
-          const val = Number(netlifyData.visitors);
+        if (cfRes.ok) {
+          const cfData = await cfRes.json();
+          const val = Number(cfData.visitors);
           if (!isNaN(val) && val >= 35) {
             finalCount = val;
           }
         }
       } catch {
-        // Netlify function not running (e.g. local dev server or static host)
+        // Cloudflare Pages Function not present on local dev / static host
+      }
+
+      // 2. Secondary: Netlify Function fallback
+      if (finalCount === null) {
+        try {
+          const netlifyRes = await fetch("/.netlify/functions/visitor-count", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+          });
+
+          if (netlifyRes.ok) {
+            const netlifyData = await netlifyRes.json();
+            const val = Number(netlifyData.visitors);
+            if (!isNaN(val) && val >= 35) {
+              finalCount = val;
+            }
+          }
+        } catch {
+          // Netlify function not running
+        }
       }
 
       // 2. Direct Cloud Database Sync (works on localhost, Netlify, and even if cookies are cleared)

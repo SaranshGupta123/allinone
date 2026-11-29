@@ -25,6 +25,7 @@ import {
 import { FaDiscord, FaCrown } from "react-icons/fa";
 
 import { OAUTH_CONFIG } from "../utils/oauth";
+import { createOAuthState } from "../utils/security";
 import { BOTS } from "../botData";
 import "./BotDashboard.css";
 
@@ -275,14 +276,16 @@ function BotDashboard() {
     }, 1800);
   };
 
-  // Start Discord OAuth2 Implicit Login (identify + guilds)
+  // Start Discord OAuth2 Implicit Login (identify + guilds) with CSRF state nonce
   const startDiscordLogin = () => {
     const clientId = OAUTH_CONFIG.discord.clientId;
+    const state = createOAuthState();
     const params = new URLSearchParams({
       client_id: clientId,
       redirect_uri: redirectUri,
       response_type: "token",
       scope: "identify guilds",
+      state,
       prompt: "consent",
     });
     window.location.href = `https://discord.com/api/oauth2/authorize?${params.toString()}`;

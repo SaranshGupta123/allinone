@@ -334,29 +334,42 @@ function Collaborate({ isHomeSection = false }) {
       };
     }
 
-    // Try posting to Netlify function (graceful fallback)
+    // Try Cloudflare Pages Function first, then graceful Netlify fallback
+    const apiPayload = JSON.stringify({
+      type: activeTab,
+      title: subject,
+      name: proposalRecord.name,
+      contact:
+        activeTab === "suggestion"
+          ? sugContact
+          : activeTab === "job"
+            ? jobContact
+            : activeTab === "work"
+              ? workContact
+              : collabContact,
+      summary: body.slice(0, 400),
+      isPublic: activeTab === "suggestion" ? sugPublic : false,
+    });
+
     try {
-      await fetch("/.netlify/functions/collaborate", {
+      const cfResp = await fetch("/api/collaborate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          type: activeTab,
-          title: subject,
-          name: proposalRecord.name,
-          contact:
-            activeTab === "suggestion"
-              ? sugContact
-              : activeTab === "job"
-                ? jobContact
-                : activeTab === "work"
-                  ? workContact
-                  : collabContact,
-          summary: body.slice(0, 400),
-          isPublic: activeTab === "suggestion" ? sugPublic : false,
-        }),
+        body: apiPayload,
       });
-    } catch (apiErr) {
-      console.info("Offline / simulated endpoint fallback:", apiErr.message);
+      if (!cfResp.ok) {
+        await fetch("/.netlify/functions/collaborate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: apiPayload,
+        }).catch(() => {});
+      }
+    } catch {
+      fetch("/.netlify/functions/collaborate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: apiPayload,
+      }).catch(() => {});
     }
 
     setSubmitting(false);

@@ -13,6 +13,12 @@ import {
 } from "react-icons/fi";
 import { FaDiscord, FaBolt } from "react-icons/fa";
 import { sendEmailDirect, TARGET_EMAIL } from "../utils/sendEmail";
+import {
+  sanitizeInput,
+  checkSubmissionCooldown,
+  markSubmissionTimestamp,
+} from "../utils/security";
+import TurnstileWidget, { isTurnstileEnabled } from "./TurnstileWidget";
 
 const TOPICS = [
   "General Inquiry",
@@ -31,36 +37,85 @@ function Contact() {
   const [submitting, setSubmitting] = useState(false);
   const [copied, setCopied] = useState(false);
   const [submittedData, setSubmittedData] = useState(null);
+  const [honeypot, setHoneypot] = useState("");
+  const [turnstileToken, setTurnstileToken] = useState("");
+  const [formNotice, setFormNotice] = useState("");
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    setFormNotice("");
+
+    // Silent honeypot trap for automated spam bots
+    if (honeypot.trim()) {
+      setSubmittedData({
+        name,
+        email,
+        topic,
+        message,
+        mailtoUrl: `mailto:${TARGET_EMAIL}`,
+        result: { success: true },
+      });
+      return;
+    }
+
+    const cooldown = checkSubmissionCooldown("contact", 20000);
+    if (!cooldown.allowed) {
+      setFormNotice(`Please wait ${cooldown.waitSec}s before sending another message.`);
+      return;
+    }
+
+    if (isTurnstileEnabled && !turnstileToken) {
+      setFormNotice("Please complete the Cloudflare security check below.");
+      return;
+    }
+
     setSubmitting(true);
 
-    const formattedSubject = `[Website Contact] ${topic} - from ${name || "Visitor"}`;
+    const safeName = sanitizeInput(name, 100);
+    const safeEmail = sanitizeInput(email, 160);
+    const safeMessage = sanitizeInput(message, 4000);
+    const formattedSubject = `[Website Contact] ${topic} - from ${safeName || "Visitor"}`;
 
     const res = await sendEmailDirect({
-      name,
-      email,
+      name: safeName,
+      email: safeEmail,
       subject: formattedSubject,
-      message,
+      message: safeMessage,
       type: "Contact Page",
       extra: {
         Topic: topic,
       },
     });
 
+    // Also notify Cloudflare Edge Function if deployed on Cloudflare Pages
+    fetch("/api/collaborate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        type: "contact",
+        title: formattedSubject,
+        name: safeName,
+        contact: safeEmail,
+        summary: safeMessage.slice(0, 600),
+        _gotcha: honeypot,
+        turnstileToken,
+      }),
+    }).catch(() => {});
+
+    markSubmissionTimestamp("contact");
+
     const mailtoUrl = `mailto:${TARGET_EMAIL}?subject=${encodeURIComponent(
       formattedSubject
     )}&body=${encodeURIComponent(
-      `Hi Saransh,\n\nName: ${name}\nEmail: ${email}\nTopic: ${topic}\n\nMessage:\n${message}\n\nSent via BattamizDill Contact Page`
+      `Hi Saransh,\n\nName: ${safeName}\nEmail: ${safeEmail}\nTopic: ${topic}\n\nMessage:\n${safeMessage}\n\nSent via BattamizDill Contact Page`
     )}`;
 
     setSubmitting(false);
     setSubmittedData({
-      name,
-      email,
+      name: safeName,
+      email: safeEmail,
       topic,
-      message,
+      message: safeMessage,
       mailtoUrl,
       result: res,
     });
@@ -323,6 +378,27 @@ function Contact() {
                     onChange={(e) => setMessage(e.target.value)}
                   />
                 </div>
+
+                {/* Honeypot anti-spam trap (hidden from real users) */}
+                <input
+                  type="text"
+                  name="_gotcha"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  style={{ position: "absolute", left: "-9999px", opacity: 0, pointerEvents: "none" }}
+                  aria-hidden="true"
+                />
+
+                <TurnstileWidget onVerify={setTurnstileToken} />
+
+                {formNotice && (
+                  <div className="contact-status-pill warning" style={{ marginBottom: 10 }}>
+                    <FiAlertCircle />
+                    <span>{formNotice}</span>
+                  </div>
+                )}
 
                 {/* Submit Row */}
                 <div className="contact-submit-row">

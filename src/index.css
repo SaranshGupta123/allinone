@@ -3094,3 +3094,171 @@ footer li a:hover {
         justify-content: center;
     }
 }
+
+
+/* =========================================================
+   ELEGANT LUXURY POLISH & CLOUDFLARE TRUST UI (60 FPS GPU)
+========================================================= */
+
+.scroll-progress-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    z-index: 1200;
+    transform-origin: left center;
+    background: linear-gradient(90deg, #ff1e4b 0%, #c084fc 52%, #00e5ff 100%);
+    box-shadow: 0 0 12px rgba(255, 30, 75, 0.55), 0 0 16px rgba(0, 229, 255, 0.35);
+    pointer-events: none;
+    will-change: transform;
+}
+
+.page-transition {
+    animation: elegantFadeSlide 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes elegantFadeSlide {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Refined navbar bottom luminous hairline */
+nav.navbar {
+    box-shadow: 0 10px 36px rgba(0, 0, 0, 0.45);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+nav.navbar::after {
+    content: "";
+    position: absolute;
+    left: 5vw;
+    right: 5vw;
+    bottom: -1px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 30, 75, 0.55), rgba(168, 85, 247, 0.45), rgba(0, 229, 255, 0.55), transparent);
+    pointer-events: none;
+}
+
+/* Elevated glass cards with top specular highlight */
+.card,
+.contact-card-surface,
+.contact-info-card,
+.collab-content-card {
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.07),
+        0 14px 36px rgba(0, 0, 0, 0.38);
+    transition:
+        transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+.card:hover {
+    border-color: rgba(0, 229, 255, 0.34);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 20px 44px rgba(0, 0, 0, 0.48),
+        0 0 24px rgba(255, 30, 75, 0.14);
+}
+
+/* Refined typography smoothing & selection highlight */
+body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+}
+
+::selection {
+    background: rgba(255, 30, 75, 0.35);
+    color: #fff;
+}
+
+/* Subtle section heading accent bar */
+main > h2 {
+    position: relative;
+    display: inline-block;
+    padding-bottom: 10px;
+}
+
+main > h2::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 56px;
+    height: 3px;
+    border-radius: 99px;
+    background: linear-gradient(90deg, #ff1e4b, #00e5ff);
+}
+
+/* Floating Back-to-Top pill */
+.floating-top-btn {
+    position: fixed;
+    right: 22px;
+    bottom: 24px;
+    width: 44px;
+    height: 44px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(14, 5, 24, 0.88);
+    color: #f8eff4;
+    display: grid;
+    place-items: center;
+    font-size: 18px;
+    cursor: pointer;
+    z-index: 95;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(14px);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5), 0 0 18px rgba(0, 229, 255, 0.18);
+    transition: opacity 0.25s ease, transform 0.25s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.floating-top-btn.visible {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+}
+
+.floating-top-btn:hover {
+    border-color: rgba(0, 229, 255, 0.65);
+    background: linear-gradient(135deg, rgba(255, 30, 75, 0.35), rgba(0, 229, 255, 0.28));
+    transform: translateY(-2px);
+}
+
+/* Footer trust & Cloudflare Edge badge */
+.footer-trust-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-top: 22px;
+}
+
+.cf-edge-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgba(0, 229, 255, 0.08), rgba(168, 85, 247, 0.1));
+    border: 1px solid rgba(0, 229, 255, 0.28);
+    color: #c8f5ff;
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.cf-edge-badge svg {
+    color: #00e5ff;
+    font-size: 15px;
+}

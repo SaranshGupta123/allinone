@@ -1,0 +1,21 @@
+/*
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  X-XSS-Protection: 0
+  Referrer-Policy: strict-origin-when-cross-origin
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://ep2.adtrafficquality.google https://challenges.cloudflare.com https://accounts.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://cdn.discordapp.com https://media.discordapp.net https://pagead2.googlesyndication.com https://*.googleusercontent.com https:; media-src 'self' blob: data:; connect-src 'self' https://discord.com https://api.web3forms.com https://formspree.io https://formsubmit.co https://countapi.mileshilliard.com https://challenges.cloudflare.com https://pagead2.googlesyndication.com https://ep1.adtrafficquality.google https://*.trycloudflare.com https:; frame-src 'self' https://challenges.cloudflare.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://ep2.adtrafficquality.google https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self' https://formsubmit.co https://api.web3forms.com https://formspree.io; upgrade-insecure-requests
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/video/*
+  Cache-Control: public, max-age=2592000, immutable
+
+/audio/*
+  Cache-Control: public, max-age=2592000, immutable
+
+/api/*
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0

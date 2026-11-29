@@ -7,7 +7,7 @@ import {
   FaInstagram,
   FaEnvelope,
 } from "react-icons/fa";
-import { FiCopy, FiCheck } from "react-icons/fi";
+import { FiCopy, FiCheck, FiShield } from "react-icons/fi";
 
 import { ME, PAGES, SKILLS } from "../data";
 import VisitorCounter from "./VisitorCounter";
@@ -129,8 +129,14 @@ function Footer() {
         </div>
       </div>
 
-      {/* Visitor Counter */}
-      <VisitorCounter />
+      {/* Visitor Counter & Edge Security Pill */}
+      <div className="footer-trust-strip">
+        <VisitorCounter />
+        <div className="cf-edge-badge" title="Protected with HTTPS/TLS 1.3, CSP & Cloudflare Edge Security">
+          <FiShield aria-hidden="true" />
+          <span>Protected by Cloudflare Edge · TLS 1.3</span>
+        </div>
+      </div>
 
       <div className="copy">
         <span>

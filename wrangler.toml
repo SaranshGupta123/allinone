@@ -1,0 +1,7 @@
+name = "battamizdill"
+compatibility_date = "2026-11-29"
+pages_build_output_dir = "dist"
+
+[[kv_namespaces]]
+binding = "VISITOR_KV"
+id = "8259fd2b5e164d00b3a0da69cf13ffc8"
