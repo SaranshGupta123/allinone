@@ -3262,3 +3262,131 @@ main > h2::after {
     color: #00e5ff;
     font-size: 15px;
 }
+
+
+/* =========================================================
+   EXPERIENCE TIMELINE, PROMPT ENGINEERING & SKILLS MATRIX
+========================================================= */
+
+.resume-hero-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 24px 26px;
+    margin-bottom: 34px;
+    background: linear-gradient(135deg, rgba(255, 30, 75, 0.12), rgba(14, 5, 24, 0.85) 55%, rgba(0, 229, 255, 0.1));
+    border: 1px solid rgba(0, 229, 255, 0.28);
+}
+
+.resume-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.exp-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin: 18px 0 38px;
+}
+
+.exp-card {
+    padding: 22px 24px;
+    border-left: 3px solid var(--red);
+    background: linear-gradient(135deg, rgba(20, 6, 26, 0.78), rgba(10, 4, 18, 0.86));
+}
+
+.exp-card:nth-child(even) {
+    border-left-color: var(--blue);
+}
+
+.exp-card-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.exp-card h3 {
+    font-size: 20px;
+    margin: 6px 0 4px;
+    color: #fff;
+}
+
+.exp-meta {
+    color: var(--mute);
+    font-size: 14px;
+    margin: 0;
+}
+
+.exp-badge {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(0, 229, 255, 0.12);
+    border: 1px solid rgba(0, 229, 255, 0.35);
+    color: #80edff;
+}
+
+.exp-period {
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(255, 30, 75, 0.14);
+    border: 1px solid rgba(255, 30, 75, 0.35);
+    color: #ffb3c1;
+    white-space: nowrap;
+}
+
+.exp-bullets {
+    margin: 10px 0 0;
+    padding-left: 18px;
+    color: #dfd3dc;
+    font-size: 14.5px;
+    line-height: 1.65;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.skill-groups-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 18px;
+    margin: 18px 0 38px;
+}
+
+.skill-group-card {
+    padding: 20px 22px;
+}
+
+.skill-group-title {
+    font-size: 16.5px;
+    margin-bottom: 14px;
+    background: linear-gradient(135deg, #ff5d80, #00e5ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.projects-header-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+}
+
+.projects-header-row h2 {
+    margin: 0;
+}
