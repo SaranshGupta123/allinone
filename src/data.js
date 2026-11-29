@@ -1,6 +1,6 @@
 import resumePdf from "./assets/Resume_Saransh-Gupta.pdf";
 
-export const PAGES = ["home", "bots", "projects", "resume", "about", "collaborate", "contact"];
+export const PAGES = ["home", "hinata", "bots", "projects", "resume", "about", "collaborate", "contact"];
 
 export const ME = {
   name: "Saransh Gupta",

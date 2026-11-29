@@ -12,6 +12,7 @@ import {
   FiBriefcase,
   FiCpu,
   FiArrowUp,
+  FiImage,
 } from "react-icons/fi";
 
 import { PAGES } from "./data";
@@ -23,6 +24,7 @@ import Stars from "./components/Stars";
 import Mascot from "./components/Mascot";
 import battamizLogo from "./assets/battamizdill-logo.png";
 
+const HinataGallery = lazy(() => import("./components/HinataGallery"));
 const Bots = lazy(() => import("./components/Bots"));
 const Projects = lazy(() => import("./components/Projects"));
 const Resume = lazy(() => import("./components/Resume"));
@@ -277,6 +279,7 @@ function App() {
             {PAGES.map((item) => {
               const icons = {
                 home: FiHome,
+                hinata: FiImage,
                 bots: FiCpu,
                 projects: FiFolder,
                 resume: FiFileText,
@@ -330,6 +333,7 @@ function App() {
           }
         >
           {page === "home" && <Home />}
+          {page === "hinata" && <HinataGallery />}
           {page === "bots" && <Bots />}
           {page === "projects" && <Projects q={query} />}
           {page === "resume" && <Resume />}
