@@ -1,32 +1,36 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { handleWallpapersSearch } from "./functions/api/wallpapers.js";
+
+function localWallpapersApiPlugin() {
+  return {
+    name: "local-wallpapers-api",
+    configureServer(server) {
+      server.middlewares.use("/api/wallpapers", async (req, res) => {
+        try {
+          const url = new URL(req.url || "/", "http://localhost");
+          const q = url.searchParams.get("q") || "hinata hyuga";
+          const tag = url.searchParams.get("tag") || "";
+          const page = url.searchParams.get("page") || "1";
+          const payload = await handleWallpapersSearch(q, tag, page);
+          res.statusCode = 200;
+          res.setHeader("Content-Type", "application/json; charset=utf-8");
+          res.setHeader("Cache-Control", "no-store");
+          res.end(JSON.stringify(payload));
+        } catch (err) {
+          res.statusCode = 200;
+          res.setHeader("Content-Type", "application/json; charset=utf-8");
+          res.end(JSON.stringify({ items: [], hasMore: false, error: err?.message || "Error" }));
+        }
+      });
+    },
+  };
+}
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  server: {
-    proxy: {
-      "/api/wallpapers": {
-        target: "https://wallhaven.cc",
-        changeOrigin: true,
-        rewrite: (path) => {
-          const url = new URL(path, "http://localhost");
-          const q = (url.searchParams.get("q") || "hinata hyuga").trim().slice(0, 80);
-          const page = Math.min(20, Math.max(1, parseInt(url.searchParams.get("page") || "1", 10) || 1));
-          const categories = (url.searchParams.get("categories") || "110").replace(/[^01]/g, "").slice(0, 3) || "110";
-          const qs = new URLSearchParams({
-            q,
-            purity: "100",
-            categories,
-            sorting: "relevance",
-            page: String(page),
-          });
-          return `/api/v1/search?${qs.toString()}`;
-        },
-      },
-    },
-  },
+  plugins: [react(), tailwindcss(), localWallpapersApiPlugin()],
   build: {
     target: "es2020",
     sourcemap: false,

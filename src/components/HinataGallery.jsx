@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   FiSearch,
   FiX,
@@ -15,6 +16,7 @@ import {
   FiLoader,
 } from "react-icons/fi";
 import { HINATA_GALLERY } from "../hinataData";
+import battamizLogo from "../assets/battamizdill-logo.png";
 import {
   DEFAULT_HINATA_PROFILE,
   QUICK_CHARACTERS,
@@ -24,12 +26,179 @@ import {
 } from "../utils/characterFetch";
 import "./HinataGallery.css";
 
+function CharacterPortrait({ portrait, name, source, fallbackThumb }) {
+  const candidates = useMemo(() => {
+    const list = [];
+    if (portrait && portrait !== "/hinata-logo.png") list.push(portrait);
+    if (fallbackThumb) list.push(fallbackThumb);
+    list.push(battamizLogo);
+    return list;
+  }, [portrait, fallbackThumb]);
+
+  const [idx, setIdx] = useState(0);
+
+  useEffect(() => {
+    setIdx(0);
+  }, [portrait, name]);
+
+  const currentSrc = candidates[Math.min(idx, candidates.length - 1)];
+
+  return (
+    <div className="char-dossier-portrait">
+      <img
+        key={`${name}-${currentSrc}`}
+        src={currentSrc}
+        alt={name}
+        referrerPolicy="no-referrer"
+        loading="eager"
+        decoding="async"
+        onError={() => {
+          setIdx((prev) => (prev + 1 < candidates.length ? prev + 1 : prev));
+        }}
+      />
+      <span className="char-source-badge">{source}</span>
+    </div>
+  );
+}
+
+function LightboxModal({ item, index, total, onClose, onPrev, onNext }) {
+  const [displaySrc, setDisplaySrc] = useState(item.thumb || item.fullUrl);
+  const [upgrading, setUpgrading] = useState(Boolean(item.fullUrl && item.fullUrl !== item.thumb));
+
+  useEffect(() => {
+    let cancelled = false;
+    const preview = item.thumb || item.fullUrl;
+    setDisplaySrc(preview);
+
+    if (!item.fullUrl || item.fullUrl === preview) {
+      setUpgrading(false);
+      return undefined;
+    }
+
+    setUpgrading(true);
+    const hiRes = new Image();
+    hiRes.referrerPolicy = "no-referrer";
+    hiRes.onload = () => {
+      if (!cancelled) {
+        setDisplaySrc(item.fullUrl);
+        setUpgrading(false);
+      }
+    };
+    hiRes.onerror = () => {
+      if (!cancelled) {
+        setUpgrading(false);
+      }
+    };
+    hiRes.src = item.fullUrl;
+
+    return () => {
+      cancelled = true;
+      hiRes.onload = null;
+      hiRes.onerror = null;
+    };
+  }, [item.id, item.thumb, item.fullUrl]);
+
+  return createPortal(
+    <div
+      className="hinata-lightbox"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label={item.title}
+    >
+      <div
+        className="hinata-lightbox-inner"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="hinata-lb-topbar">
+          <span className="hinata-lb-counter">
+            {index + 1} / {total}
+          </span>
+          {upgrading && (
+            <span className="hinata-lb-upgrading">
+              <FiLoader className="hinata-spin" aria-hidden="true" /> Loading {item.quality}...
+            </span>
+          )}
+          <button
+            type="button"
+            className="hinata-lb-close"
+            onClick={onClose}
+            aria-label="Close preview"
+          >
+            <FiX />
+          </button>
+        </div>
+
+        <div className="hinata-lb-stage">
+          {total > 1 && (
+            <button
+              type="button"
+              className="hinata-lb-nav prev"
+              onClick={onPrev}
+              aria-label="Previous image"
+            >
+              <FiChevronLeft />
+            </button>
+          )}
+
+          <img
+            key={item.id}
+            src={displaySrc}
+            alt={item.title}
+            className="hinata-lb-img"
+            referrerPolicy="no-referrer"
+            onError={(e) => {
+              if (e.currentTarget.src !== item.thumb && item.thumb) {
+                e.currentTarget.src = item.thumb;
+              }
+            }}
+          />
+
+          {total > 1 && (
+            <button
+              type="button"
+              className="hinata-lb-nav next"
+              onClick={onNext}
+              aria-label="Next image"
+            >
+              <FiChevronRight />
+            </button>
+          )}
+        </div>
+
+        <div className="hinata-lb-meta">
+          <div className="hinata-lb-meta-text">
+            <div className="hinata-lb-badges">
+              <span className="hinata-quality-badge ultra">{item.quality}</span>
+              <span className="hinata-cat-badge">{item.category}</span>
+              <span className="hinata-res-tag">{item.resolution}</span>
+            </div>
+            <h3>{item.title}</h3>
+            <p>{item.description}</p>
+          </div>
+          <a
+            href={item.fullUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-dual"
+          >
+            <FiExternalLink aria-hidden="true" />
+            <span>Open Full Resolution</span>
+          </a>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 function HinataGallery() {
   const [inputValue, setInputValue] = useState("");
   const [activeQuery, setActiveQuery] = useState("Hinata");
   const [profile, setProfile] = useState(DEFAULT_HINATA_PROFILE);
   const [items, setItems] = useState(HINATA_GALLERY);
-  const [nextPage, setNextPage] = useState(1); // Page 1 of live extras for default Hinata, page 2+ for searched chars
+  const [brokenIds, setBrokenIds] = useState(() => new Set());
+  const [nextPage, setNextPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
 
   const [loadingSearch, setLoadingSearch] = useState(false);
@@ -42,8 +211,16 @@ function HinataGallery() {
   const [activeIndex, setActiveIndex] = useState(null);
 
   const requestIdRef = useRef(0);
-
   const isDefaultHinata = profile.isDefaultHinata;
+
+  const markBroken = useCallback((id) => {
+    setBrokenIds((prev) => {
+      if (prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.add(id);
+      return next;
+    });
+  }, []);
 
   const resetToDefaultHinata = useCallback(() => {
     requestIdRef.current += 1;
@@ -51,6 +228,7 @@ function HinataGallery() {
     setActiveQuery("Hinata");
     setProfile(DEFAULT_HINATA_PROFILE);
     setItems(HINATA_GALLERY);
+    setBrokenIds(new Set());
     setNextPage(1);
     setHasMore(true);
     setCategory("All");
@@ -78,6 +256,7 @@ function HinataGallery() {
       setCategory("All");
       setOnly2K(false);
       setActiveIndex(null);
+      setBrokenIds(new Set());
       setBioExpanded(false);
       setStatusMessage(`Fetching live character details & 2K artworks for "${q}"...`);
 
@@ -87,21 +266,21 @@ function HinataGallery() {
         setProfile(fetchedProfile);
 
         const existing = new Set();
-        const { items: page1Items, hasMore: moreAvail } = await fetchCharacterImagesPage(
-          fetchedProfile,
-          1,
-          existing,
-          1,
-        );
+        const { items: page1Items, hasMore: moreAvail, resolvedTag } =
+          await fetchCharacterImagesPage(fetchedProfile, 1, existing, 1);
         if (requestIdRef.current !== reqId) return;
+
+        if (resolvedTag && !fetchedProfile.booruTag) {
+          setProfile((prev) => ({ ...prev, booruTag: resolvedTag }));
+        }
 
         setItems(page1Items);
         setNextPage(2);
         setHasMore(moreAvail || page1Items.length > 0);
         setStatusMessage(
           page1Items.length > 0
-            ? `Loaded ${page1Items.length} live artworks & character profile for ${fetchedProfile.name}.`
-            : `Loaded character details for ${fetchedProfile.name}, but no public images were returned for that query.`,
+            ? `Loaded ${page1Items.length} verified artworks & full profile for ${fetchedProfile.name}.`
+            : `Loaded character details for ${fetchedProfile.name}, but no public images matched that query.`,
         );
       } catch {
         if (requestIdRef.current !== reqId) return;
@@ -127,7 +306,6 @@ function HinataGallery() {
       let added = [];
       let moreAvail = true;
 
-      // Try up to 2 consecutive pages in case the first page mostly overlapped existing curated cards
       for (let attempt = 0; attempt < 2; attempt++) {
         const res = await fetchCharacterImagesPage(
           profile,
@@ -136,6 +314,9 @@ function HinataGallery() {
           items.length + added.length + 1,
         );
         if (requestIdRef.current !== reqId) return;
+        if (res.resolvedTag && !profile.booruTag) {
+          setProfile((prev) => ({ ...prev, booruTag: res.resolvedTag }));
+        }
         for (const it of res.items) {
           existing.add((it.fullUrl || it.thumb || "").split("?")[0]);
           added.push(it);
@@ -152,7 +333,7 @@ function HinataGallery() {
         setStatusMessage(`Fetched +${added.length} fresh ${profile.name} images!`);
       } else {
         setHasMore(false);
-        setStatusMessage(`No additional unique images found for ${profile.name}.`);
+        setStatusMessage(`All available unique images for ${profile.name} are already loaded.`);
       }
     } catch {
       if (requestIdRef.current !== reqId) return;
@@ -169,28 +350,36 @@ function HinataGallery() {
     runCharacterSearch(inputValue);
   };
 
-  // Dynamic category tabs based on active character's loaded cards
+  const validItems = useMemo(
+    () => items.filter((it) => !brokenIds.has(it.id)),
+    [items, brokenIds],
+  );
+
   const categories = useMemo(() => {
     const set = new Set(["All"]);
-    for (const it of items) {
+    for (const it of validItems) {
       if (it.category) set.add(it.category);
     }
     return Array.from(set);
-  }, [items]);
+  }, [validItems]);
 
   const filtered = useMemo(() => {
-    return items.filter((item) => {
+    return validItems.filter((item) => {
       if (category !== "All" && item.category !== category) return false;
       if (only2K && !item.is2K) return false;
       return true;
     });
-  }, [items, category, only2K]);
+  }, [validItems, category, only2K]);
 
   const activeItem =
     activeIndex !== null && filtered[activeIndex] ? filtered[activeIndex] : null;
 
   useEffect(() => {
     if (activeIndex === null) return;
+    if (activeIndex >= filtered.length) {
+      setActiveIndex(filtered.length > 0 ? 0 : null);
+      return;
+    }
     const onKeyDown = (e) => {
       if (e.key === "Escape") setActiveIndex(null);
       else if (e.key === "ArrowRight") {
@@ -208,8 +397,8 @@ function HinataGallery() {
   }, [activeIndex, filtered.length]);
 
   const count2K = useMemo(
-    () => items.filter((item) => item.is2K).length,
-    [items],
+    () => validItems.filter((item) => item.is2K).length,
+    [validItems],
   );
 
   return (
@@ -240,9 +429,9 @@ function HinataGallery() {
             </>
           ) : (
             <>
-              Showing <strong>{items.length}</strong> live-fetched artworks and full
+              Showing <strong>{validItems.length}</strong> verified live artworks and full
               character details for <strong>{profile.name}</strong>. Use{" "}
-              <strong>Fetch More Images</strong> below to load even more pages, or reset
+              <strong>Fetch More Images</strong> below to load additional pages, or reset
               back to Hinata anytime.
             </>
           )}
@@ -250,7 +439,7 @@ function HinataGallery() {
 
         <div className="hinata-stats-row">
           <span className="hinata-stat-pill">
-            <FiImage aria-hidden="true" /> {items.length} Loaded Cards
+            <FiImage aria-hidden="true" /> {validItems.length} Loaded Cards
           </span>
           <span className="hinata-stat-pill cyan">
             ⚡ {count2K} Ultra 2K / 4K Artworks
@@ -270,7 +459,7 @@ function HinataGallery() {
         </div>
       </div>
 
-      {/* Live Character Search Form + Quick Character Switcher */}
+      {/* Live Character Search Form */}
       <form className="hinata-controls" onSubmit={handleSubmit}>
         <label className="hinata-search-box">
           <FiSearch aria-hidden="true" />
@@ -348,17 +537,16 @@ function HinataGallery() {
 
       {/* Live Character Details Dossier Card */}
       <div className="card char-dossier">
-        <div className="char-dossier-portrait">
-          <img
-            src={profile.portrait || items[0]?.thumb || "/hinata-logo.png"}
-            alt={profile.name}
-            referrerPolicy="no-referrer"
-            onError={(e) => {
-              e.currentTarget.src = "/hinata-logo.png";
-            }}
-          />
-          <span className="char-source-badge">{profile.source}</span>
-        </div>
+        <CharacterPortrait
+          portrait={profile.portrait}
+          name={profile.name}
+          source={profile.source}
+          fallbackThumb={
+            validItems.find((it) => it.orientation === "portrait")?.thumb ||
+            validItems[0]?.thumb ||
+            ""
+          }
+        />
 
         <div className="char-dossier-info">
           <div className="char-dossier-top">
@@ -390,7 +578,6 @@ function HinataGallery() {
             )}
           </div>
 
-          {/* Character Fact Chips */}
           <div className="char-meta-grid">
             {profile.gender && (
               <span className="char-fact">
@@ -517,9 +704,12 @@ function HinataGallery() {
                     decoding="async"
                     referrerPolicy="no-referrer"
                     onError={(e) => {
-                      if (e.currentTarget.dataset.fallbackApplied) return;
-                      e.currentTarget.dataset.fallbackApplied = "1";
-                      e.currentTarget.src = item.fullUrl;
+                      if (!e.currentTarget.dataset.fallbackApplied && item.fullUrl && item.fullUrl !== item.thumb) {
+                        e.currentTarget.dataset.fallbackApplied = "1";
+                        e.currentTarget.src = item.fullUrl;
+                      } else {
+                        markBroken(item.id);
+                      }
                     }}
                   />
                   <div className="hinata-card-overlay">
@@ -580,7 +770,7 @@ function HinataGallery() {
               )}
             </button>
             <p className="hinata-load-more-hint">
-              Currently showing {items.length} unique images for{" "}
+              Currently showing {validItems.length} verified images for{" "}
               <strong>{profile.name}</strong> · Click to load additional pages live.
             </p>
           </div>
@@ -592,85 +782,16 @@ function HinataGallery() {
         </div>
       )}
 
-      {/* Fullscreen 2K Lightbox */}
+      {/* Fullscreen Portal Lightbox — mounted directly on document.body */}
       {activeItem && (
-        <div
-          className="hinata-lightbox"
-          onClick={() => setActiveIndex(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-label={activeItem.title}
-        >
-          <div
-            className="hinata-lightbox-inner"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="hinata-lb-close"
-              onClick={() => setActiveIndex(null)}
-              aria-label="Close preview"
-            >
-              <FiX />
-            </button>
-
-            <button
-              type="button"
-              className="hinata-lb-nav prev"
-              onClick={() =>
-                setActiveIndex((prev) => (prev - 1 + filtered.length) % filtered.length)
-              }
-              aria-label="Previous image"
-            >
-              <FiChevronLeft />
-            </button>
-
-            <div className="hinata-lb-img-wrap">
-              <img
-                src={activeItem.fullUrl}
-                alt={activeItem.title}
-                referrerPolicy="no-referrer"
-                onError={(e) => {
-                  if (e.currentTarget.dataset.fb) return;
-                  e.currentTarget.dataset.fb = "1";
-                  e.currentTarget.src = activeItem.thumb;
-                }}
-              />
-            </div>
-
-            <button
-              type="button"
-              className="hinata-lb-nav next"
-              onClick={() =>
-                setActiveIndex((prev) => (prev + 1) % filtered.length)
-              }
-              aria-label="Next image"
-            >
-              <FiChevronRight />
-            </button>
-
-            <div className="hinata-lb-meta">
-              <div>
-                <div className="hinata-lb-badges">
-                  <span className="hinata-quality-badge ultra">{activeItem.quality}</span>
-                  <span className="hinata-cat-badge">{activeItem.category}</span>
-                  <span className="hinata-res-tag">{activeItem.resolution}</span>
-                </div>
-                <h3>{activeItem.title}</h3>
-                <p>{activeItem.description}</p>
-              </div>
-              <a
-                href={activeItem.fullUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-dual"
-              >
-                <FiExternalLink aria-hidden="true" />
-                <span>Open Full Resolution</span>
-              </a>
-            </div>
-          </div>
-        </div>
+        <LightboxModal
+          item={activeItem}
+          index={activeIndex}
+          total={filtered.length}
+          onClose={() => setActiveIndex(null)}
+          onPrev={() => setActiveIndex((prev) => (prev - 1 + filtered.length) % filtered.length)}
+          onNext={() => setActiveIndex((prev) => (prev + 1) % filtered.length)}
+        />
       )}
     </section>
   );

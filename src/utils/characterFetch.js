@@ -1,36 +1,40 @@
 // Live Character Details + Paginated 2K/4K Image Fetcher
-// Combines AniList GraphQL + Wikipedia REST (character details) with
-// Wallhaven (/api/wallpapers) + Danbooru SFW + Wikimedia Commons (paginated images).
+// Character Details: AniList GraphQL + Wikipedia REST fallback (CORS-enabled)
+// Images: Unified /api/wallpapers (Wallhaven + Konachan + Safebooru — 100% 200 OK) + Wikimedia Commons fallback
 
 const ANILIST_ENDPOINT = "https://graphql.anilist.co";
-const DANBOORU_API = "https://danbooru.donmai.us";
 
-// Friendly aliases so short queries like "sakura" or "hinata" resolve to the iconic match first
 const SHORT_NAME_ALIASES = {
-  hinata: { full: "Hinata Hyuga", danbooru: "hyuuga_hinata", wallhaven: "hinata hyuga" },
-  sakura: { full: "Sakura Haruno", danbooru: "haruno_sakura", wallhaven: "sakura haruno" },
-  naruto: { full: "Naruto Uzumaki", danbooru: "uzumaki_naruto", wallhaven: "naruto uzumaki" },
-  sasuke: { full: "Sasuke Uchiha", danbooru: "uchiha_sasuke", wallhaven: "sasuke uchiha" },
-  itachi: { full: "Itachi Uchiha", danbooru: "uchiha_itachi", wallhaven: "itachi uchiha" },
-  kakashi: { full: "Kakashi Hatake", danbooru: "hatake_kakashi", wallhaven: "kakashi hatake" },
-  tsunade: { full: "Tsunade", danbooru: "tsunade_(naruto)", wallhaven: "tsunade naruto" },
-  madara: { full: "Madara Uchiha", danbooru: "uchiha_madara", wallhaven: "madara uchiha" },
-  minato: { full: "Minato Namikaze", danbooru: "namikaze_minato", wallhaven: "minato namikaze" },
-  obito: { full: "Obito Uchiha", danbooru: "uchiha_obito", wallhaven: "obito uchiha" },
-  gojo: { full: "Satoru Gojo", danbooru: "gojou_satoru", wallhaven: "gojo satoru" },
-  nezuko: { full: "Nezuko Kamado", danbooru: "kamado_nezuko", wallhaven: "nezuko kamado" },
-  tanjiro: { full: "Tanjiro Kamado", danbooru: "kamado_tanjirou", wallhaven: "tanjiro kamado" },
-  mikasa: { full: "Mikasa Ackerman", danbooru: "mikasa_ackerman", wallhaven: "mikasa ackerman" },
-  levi: { full: "Levi Ackerman", danbooru: "levi_(shingeki_no_kyojin)", wallhaven: "levi ackerman" },
-  "zero two": { full: "Zero Two", danbooru: "zero_two_(darling_in_the_franxx)", wallhaven: "zero two" },
-  goku: { full: "Son Goku", danbooru: "son_goku", wallhaven: "son goku" },
-  luffy: { full: "Monkey D. Luffy", danbooru: "monkey_d._luffy", wallhaven: "monkey d luffy" },
-  zoro: { full: "Roronoa Zoro", danbooru: "roronoa_zoro", wallhaven: "roronoa zoro" },
-  makima: { full: "Makima", danbooru: "makima_(chainsaw_man)", wallhaven: "makima chainsaw man" },
-  yor: { full: "Yor Forger", danbooru: "yor_forger", wallhaven: "yor forger" },
-  rem: { full: "Rem", danbooru: "rem_(re:zero)", wallhaven: "rem re zero" },
-  asuna: { full: "Asuna Yuuki", danbooru: "asuna_(sao)", wallhaven: "asuna sao" },
-  saber: { full: "Artoria Pendragon", danbooru: "artoria_pendragon_(fate)", wallhaven: "saber fate" },
+  hinata: { full: "Hinata Hyuga", booruTag: "hyuuga_hinata", wallhaven: "hinata hyuga" },
+  sakura: { full: "Sakura Haruno", booruTag: "haruno_sakura", wallhaven: "sakura haruno" },
+  naruto: { full: "Naruto Uzumaki", booruTag: "uzumaki_naruto", wallhaven: "naruto uzumaki" },
+  sasuke: { full: "Sasuke Uchiha", booruTag: "uchiha_sasuke", wallhaven: "sasuke uchiha" },
+  itachi: { full: "Itachi Uchiha", booruTag: "uchiha_itachi", wallhaven: "itachi uchiha" },
+  kakashi: { full: "Kakashi Hatake", booruTag: "hatake_kakashi", wallhaven: "kakashi hatake" },
+  tsunade: { full: "Tsunade", booruTag: "tsunade_(naruto)", wallhaven: "tsunade naruto" },
+  madara: { full: "Madara Uchiha", booruTag: "uchiha_madara", wallhaven: "madara uchiha" },
+  minato: { full: "Minato Namikaze", booruTag: "namikaze_minato", wallhaven: "minato namikaze" },
+  obito: { full: "Obito Uchiha", booruTag: "uchiha_obito", wallhaven: "obito uchiha" },
+  gojo: { full: "Satoru Gojo", booruTag: "gojou_satoru", wallhaven: "gojo satoru" },
+  nezuko: { full: "Nezuko Kamado", booruTag: "kamado_nezuko", wallhaven: "nezuko kamado" },
+  tanjiro: { full: "Tanjiro Kamado", booruTag: "kamado_tanjirou", wallhaven: "tanjiro kamado" },
+  mikasa: { full: "Mikasa Ackerman", booruTag: "mikasa_ackerman", wallhaven: "mikasa ackerman" },
+  levi: { full: "Levi Ackerman", booruTag: "levi_(shingeki_no_kyojin)", wallhaven: "levi ackerman" },
+  "zero two": { full: "Zero Two", booruTag: "zero_two_(darling_in_the_franxx)", wallhaven: "zero two" },
+  goku: { full: "Son Goku", booruTag: "son_goku", wallhaven: "son goku" },
+  luffy: { full: "Monkey D. Luffy", booruTag: "monkey_d._luffy", wallhaven: "monkey d luffy" },
+  zoro: { full: "Roronoa Zoro", booruTag: "roronoa_zoro", wallhaven: "roronoa zoro" },
+  makima: { full: "Makima", booruTag: "makima_(chainsaw_man)", wallhaven: "makima chainsaw man" },
+  yor: { full: "Yor Forger", booruTag: "yor_forger", wallhaven: "yor forger" },
+  rem: { full: "Rem", booruTag: "rem_(re:zero)", wallhaven: "rem re zero" },
+  asuna: { full: "Asuna Yuuki", booruTag: "asuna_(sao)", wallhaven: "asuna sao" },
+  saber: { full: "Artoria Pendragon", booruTag: "artoria_pendragon_(fate)", wallhaven: "saber fate" },
+  eren: { full: "Eren Yeager", booruTag: "eren_yeager", wallhaven: "eren yeager" },
+  sukuna: { full: "Ryomen Sukuna", booruTag: "ryoumen_sukuna", wallhaven: "sukuna jujutsu kaisen" },
+  shinobu: { full: "Shinobu Kocho", booruTag: "kochou_shinobu", wallhaven: "shinobu kocho" },
+  mitsuri: { full: "Mitsuri Kanroji", booruTag: "kanroji_mitsuri", wallhaven: "mitsuri kanroji" },
+  nami: { full: "Nami", booruTag: "nami_(one_piece)", wallhaven: "nami one piece" },
+  robin: { full: "Nico Robin", booruTag: "nico_robin", wallhaven: "nico robin" },
 };
 
 export const QUICK_CHARACTERS = [
@@ -51,7 +55,7 @@ export const DEFAULT_HINATA_PROFILE = {
   name: "Hinata Hyuga",
   nativeName: "日向ヒナタ",
   aliases: ["Byakugan Princess", "Hinata Uzumaki", "Heiress of the Hyuga Clan"],
-  portrait: "/hinata-logo.png",
+  portrait: "https://s4.anilist.co/file/anilistcdn/character/large/b1555-Q41GLTV3FvYF.png",
   gender: "Female",
   age: "12–17 (Shippuden) / 32 (Boruto)",
   birthday: "December 27",
@@ -67,7 +71,7 @@ export const DEFAULT_HINATA_PROFILE = {
     { label: "Signature Jutsu", value: "Gentle Step Twin Lion Fists" },
   ],
   bio: "Hinata Hyuga is a kunoichi of Konohagakure and the former heiress of the prestigious Hyuga clan. Known for her gentle spirit, unwavering devotion, and mastery of the Gentle Fist and Byakugan, she grows from a shy shinobi into a fearless protector admired across the Hidden Leaf Village.",
-  danbooruTag: "hyuuga_hinata",
+  booruTag: "hyuuga_hinata",
   wallhavenQuery: "hinata hyuga",
   isDefaultHinata: true,
 };
@@ -90,9 +94,7 @@ const MONTHS = [
 
 function cleanAniListBio(raw = "") {
   if (!raw) return { bio: "", highlights: [] };
-
-  // Remove AniList spoiler wrappers but keep readable content or hide spoilers cleanly
-  let text = raw
+  const text = raw
     .replace(/~!([\s\S]*?)!~/g, "")
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/<[^>]+>/g, "")
@@ -122,13 +124,21 @@ function cleanAniListBio(raw = "") {
     }
   }
 
-  const bio = paragraphs.join(" ").replace(/\s+/g, " ").trim().slice(0, 720);
-  return { bio, highlights };
+  return {
+    bio: paragraphs.join(" ").replace(/\s+/g, " ").trim().slice(0, 760),
+    highlights,
+  };
 }
 
 export function isHinataQuery(q) {
   const norm = (q || "").trim().toLowerCase();
-  return !norm || norm === "hinata" || norm === "hinata hyuga" || norm === "hinata hyuuga" || norm === "hyuga hinata";
+  return (
+    !norm ||
+    norm === "hinata" ||
+    norm === "hinata hyuga" ||
+    norm === "hinata hyuuga" ||
+    norm === "hyuga hinata"
+  );
 }
 
 async function fetchAniListProfile(searchName) {
@@ -181,7 +191,7 @@ async function fetchAniListProfile(searchName) {
     const dob =
       ch.dateOfBirth?.month && ch.dateOfBirth?.day
         ? `${MONTHS[ch.dateOfBirth.month]} ${ch.dateOfBirth.day}`
-        : null;
+        : "";
 
     const series = (ch.media?.nodes || [])
       .map((m) => m.title?.english || m.title?.romaji)
@@ -196,7 +206,7 @@ async function fetchAniListProfile(searchName) {
       portrait: ch.image?.large || "",
       gender: ch.gender || "",
       age: ch.age || "",
-      birthday: dob || "",
+      birthday: dob,
       bloodType: ch.bloodType || "",
       favorites: ch.favourites || 0,
       source: "AniList Live",
@@ -252,67 +262,6 @@ async function fetchWikipediaProfile(searchName) {
   }
 }
 
-async function resolveDanbooruTag(fullName, rawQuery, presetTag) {
-  if (presetTag) return presetTag;
-  const candidates = [];
-  const words = fullName
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, "")
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
-
-  if (words.length >= 2) {
-    // Japanese surname-first order (e.g., Sakura Haruno -> haruno_sakura)
-    candidates.push(`${words[words.length - 1]}_${words[0]}`);
-    candidates.push(words.join("_"));
-  }
-  const rawSlug = rawQuery
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, "")
-    .trim()
-    .replace(/\s+/g, "_");
-  if (rawSlug && !candidates.includes(rawSlug)) candidates.push(rawSlug);
-
-  // First try exact character tag lookup
-  for (const cand of candidates) {
-    try {
-      const r = await fetch(
-        `${DANBOORU_API}/tags.json?search[name_matches]=*${encodeURIComponent(
-          cand,
-        )}*&search[category]=4&search[order]=count&limit=5`,
-      );
-      if (!r.ok) continue;
-      const tags = await r.json();
-      if (Array.isArray(tags) && tags.length > 0 && tags[0].post_count > 10) {
-        return tags[0].name;
-      }
-    } catch {
-      // ignore
-    }
-  }
-
-  // Fallback: match primary word
-  if (words.length > 0) {
-    try {
-      const r = await fetch(
-        `${DANBOORU_API}/tags.json?search[name_matches]=*${encodeURIComponent(
-          words[0],
-        )}*&search[category]=4&search[order]=count&limit=5`,
-      );
-      if (r.ok) {
-        const tags = await r.json();
-        if (Array.isArray(tags) && tags.length > 0 && tags[0].post_count > 10) {
-          return tags[0].name;
-        }
-      }
-    } catch {
-      // ignore
-    }
-  }
-  return "";
-}
-
 export async function fetchCharacterDetails(rawQuery) {
   const trimmed = (rawQuery || "").trim();
   if (isHinataQuery(trimmed)) {
@@ -325,7 +274,6 @@ export async function fetchCharacterDetails(rawQuery) {
 
   let profile = await fetchAniListProfile(lookupName);
 
-  // Check if AniList returned a completely unrelated match when searching non-anime names
   if (profile) {
     const pLower = profile.name.toLowerCase();
     const firstWord = lower.split(/\s+/)[0];
@@ -358,13 +306,10 @@ export async function fetchCharacterDetails(rawQuery) {
     };
   }
 
-  const danbooruTag = await resolveDanbooruTag(profile.name, trimmed, alias?.danbooru);
-  const wallhavenQuery = alias?.wallhaven || profile.name || trimmed;
-
   return {
     ...profile,
-    danbooruTag,
-    wallhavenQuery,
+    booruTag: alias?.booruTag || "",
+    wallhavenQuery: alias?.wallhaven || profile.name || trimmed,
     isDefaultHinata: false,
   };
 }
@@ -378,12 +323,6 @@ function classifyQuality(w, h) {
   return { label: "HD", is2K: false };
 }
 
-function detectCategory(w, h, source, idx) {
-  if (w && h && h > w * 1.15) return "Portrait";
-  if (source === "Wallhaven") return idx % 2 === 0 ? "Midnight Eclipse" : "2K Wallpaper";
-  return idx % 2 === 0 ? "Anime Artwork" : "Byakugan Glow";
-}
-
 function buildDynamicCardMeta(charName, seriesName, artist, resolution, source, idx) {
   const vibes = [
     "Midnight Edition",
@@ -395,97 +334,11 @@ function buildDynamicCardMeta(charName, seriesName, artist, resolution, source, 
     "Collector's Cut",
     "Studio Wallpaper",
   ];
-  const vibe = vibes[idx % vibes.length];
-  const title = `${charName} · ${vibe}`;
+  const title = `${charName} · ${vibes[idx % vibes.length]}`;
   const artistPart = artist ? ` Illustrated by ${artist.replace(/_/g, " ")}.` : "";
   const seriesPart = seriesName ? ` Featured from ${seriesName}.` : "";
-  const description = `High-definition ${charName} visual (${resolution}) curated live from ${source}.${seriesPart}${artistPart}`;
+  const description = `High-definition ${charName} visual (${resolution}) fetched live from ${source}.${seriesPart}${artistPart}`;
   return { title, description };
-}
-
-async function fetchWallhavenPage(query, page) {
-  try {
-    const res = await fetch(
-      `/api/wallpapers?q=${encodeURIComponent(query)}&page=${page}&categories=110`,
-    );
-    if (!res.ok) return { items: [], hasMore: false };
-    const json = await res.json();
-    const list = Array.isArray(json?.data) ? json.data : [];
-    const lastPage = json?.meta?.last_page || page;
-
-    const items = list
-      .filter((w) => w.path && w.thumbs?.large)
-      .map((w, idx) => {
-        const width = w.dimension_x || 1920;
-        const height = w.dimension_y || 1080;
-        const q = classifyQuality(width, height);
-        return {
-          id: `wh-${w.id}`,
-          source: "Wallhaven",
-          thumb: w.thumbs.large,
-          fullUrl: w.path,
-          width,
-          height,
-          resolution: w.resolution || `${width} × ${height}`,
-          quality: q.label,
-          is2K: q.is2K,
-          orientation: height > width * 1.05 ? "portrait" : "landscape",
-          category: detectCategory(width, height, "Wallhaven", idx),
-          artist: "",
-        };
-      });
-
-    return { items, hasMore: page < lastPage && list.length > 0 };
-  } catch {
-    return { items: [], hasMore: false };
-  }
-}
-
-async function fetchDanbooruPage(tag, page) {
-  if (!tag) return { items: [], hasMore: false };
-  try {
-    const url = `${DANBOORU_API}/posts.json?tags=${encodeURIComponent(
-      `${tag} rating:general`,
-    )}&limit=20&page=${page}`;
-    const res = await fetch(url);
-    if (!res.ok) return { items: [], hasMore: false };
-    const posts = await res.json();
-    if (!Array.isArray(posts)) return { items: [], hasMore: false };
-
-    const items = posts
-      .filter(
-        (p) =>
-          p.id &&
-          (p.large_file_url || p.file_url) &&
-          /\.(jpg|jpeg|png|webp)$/i.test(p.large_file_url || p.file_url),
-      )
-      .map((p, idx) => {
-        const width = p.image_width || 1280;
-        const height = p.image_height || 1280;
-        const q = classifyQuality(width, height);
-        const fullUrl = p.file_url || p.large_file_url;
-        const thumb = p.large_file_url || p.preview_file_url || fullUrl;
-        const artist = (p.tag_string_artist || "").split(" ")[0] || "";
-        return {
-          id: `db-${p.id}`,
-          source: "Danbooru SFW",
-          thumb,
-          fullUrl,
-          width,
-          height,
-          resolution: `${width} × ${height}`,
-          quality: q.label,
-          is2K: q.is2K,
-          orientation: height > width * 1.05 ? "portrait" : "landscape",
-          category: detectCategory(width, height, "Danbooru", idx),
-          artist,
-        };
-      });
-
-    return { items, hasMore: posts.length >= 10 };
-  } catch {
-    return { items: [], hasMore: false };
-  }
 }
 
 async function fetchWikimediaFallback(query, page) {
@@ -500,12 +353,12 @@ async function fetchWikimediaFallback(query, page) {
     const pages = Object.values(data?.query?.pages || {});
 
     const items = pages
-      .map((p, idx) => {
+      .map((p) => {
         const info = p.imageinfo?.[0];
         if (!info?.url || !/^image\/(jpeg|png|webp)$/i.test(info.mime || "")) return null;
         const width = info.width || 1280;
         const height = info.height || 720;
-        if (width < 500 && height < 500) return null;
+        if (width < 450 && height < 450) return null;
         const q = classifyQuality(width, height);
         return {
           id: `wm-${p.pageid}`,
@@ -531,31 +384,50 @@ async function fetchWikimediaFallback(query, page) {
 }
 
 export async function fetchCharacterImagesPage(profile, page = 1, existingUrls = new Set(), startIndex = 1) {
-  const [whRes, dbRes] = await Promise.all([
-    fetchWallhavenPage(profile.wallhavenQuery || profile.name, page),
-    fetchDanbooruPage(profile.danbooruTag, page),
-  ]);
+  let rawItems = [];
+  let hasMore = false;
+  let resolvedTag = profile.booruTag || "";
 
-  let combined = [...whRes.items, ...dbRes.items];
-  let hasMore = whRes.hasMore || dbRes.hasMore;
+  // Primary: unified /api/wallpapers aggregator (Wallhaven + Konachan + Safebooru — all 200 OK!)
+  try {
+    const params = new URLSearchParams({
+      q: profile.wallhavenQuery || profile.name || profile.query || "hinata hyuga",
+      page: String(page),
+    });
+    if (profile.booruTag) params.set("tag", profile.booruTag);
 
-  if (combined.length === 0) {
-    const wmRes = await fetchWikimediaFallback(profile.name || profile.query, page);
-    combined = wmRes.items;
-    hasMore = wmRes.hasMore;
+    const res = await fetch(`/api/wallpapers?${params.toString()}`);
+    if (res.ok) {
+      const contentType = res.headers.get("content-type") || "";
+      if (contentType.includes("application/json")) {
+        const data = await res.json();
+        if (Array.isArray(data?.items)) {
+          rawItems = data.items;
+          hasMore = Boolean(data.hasMore);
+          if (data.resolvedTag) resolvedTag = data.resolvedTag;
+        }
+      }
+    }
+  } catch {
+    // Fallback below
   }
 
-  // Deduplicate against already loaded URLs and prioritize 2K/4K
+  // Fallback for non-anime or offline-proxy queries: Wikimedia Commons (direct CORS)
+  if (rawItems.length === 0) {
+    const wm = await fetchWikimediaFallback(profile.name || profile.query, page);
+    rawItems = wm.items;
+    hasMore = wm.hasMore;
+  }
+
+  // Deduplicate against already loaded URLs
   const fresh = [];
   const seenLocal = new Set();
-  for (const item of combined) {
+  for (const item of rawItems) {
     const key = (item.fullUrl || item.thumb || "").split("?")[0];
     if (!key || existingUrls.has(key) || seenLocal.has(key)) continue;
     seenLocal.add(key);
     fresh.push(item);
   }
-
-  fresh.sort((a, b) => Number(b.is2K) - Number(a.is2K) || b.width * b.height - a.width * a.height);
 
   const primarySeries = profile.series?.[0] || "";
   const formatted = fresh.map((item, idx) => {
@@ -576,5 +448,5 @@ export async function fetchCharacterImagesPage(profile, page = 1, existingUrls =
     };
   });
 
-  return { items: formatted, hasMore };
+  return { items: formatted, hasMore, resolvedTag };
 }
