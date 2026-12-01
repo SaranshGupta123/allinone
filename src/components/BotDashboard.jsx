@@ -32,6 +32,7 @@ import "./BotDashboard.css";
 const TOKEN_STORAGE_KEY = "battamiz_discord_token";
 const TOKEN_EXP_KEY = "battamiz_discord_token_exp";
 const LOCAL_STATE_KEY = "battamiz_local_panel_state_v1";
+const DEFAULT_GLOBAL_WHITELIST_IDS = new Set(["644230438746980355"]);
 
 const BOT_API_URL = import.meta.env.VITE_BOT_API_URL || "";
 
@@ -379,15 +380,17 @@ function BotDashboard() {
           .map((g) => {
             const saved = localStore[g.id];
             const panelWl = saved?.panelWhitelist || [];
+            const isDefaultGlobal = DEFAULT_GLOBAL_WHITELIST_IDS.has(String(uData.id));
             const whitelisted =
               Boolean(g.owner) ||
+              isDefaultGlobal ||
               panelWl.some((item) => item.user_id === uData.id);
             return {
               id: g.id,
               name: g.name,
               icon: g.icon,
               features: Array.isArray(g.features) ? g.features : [],
-              isOwner: Boolean(g.owner),
+              isOwner: Boolean(g.owner) || isDefaultGlobal,
               botPresent: true,
               isPanelWhitelisted: whitelisted,
               memberCount: null,
