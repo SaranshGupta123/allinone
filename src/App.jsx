@@ -11,12 +11,14 @@ import {
   FiMail,
   FiBriefcase,
   FiCpu,
+  FiCrosshair,
   FiArrowUp,
   FiImage,
 } from "react-icons/fi";
 
 import { PAGES } from "./data";
 import { verifyOAuthState } from "./utils/security";
+import { applyWebsiteGpuMode, getSavedGpuMode } from "./utils/gpuAccel";
 import Footer from "./components/Footer";
 import Home from "./components/Home";
 import Player from "./components/Player";
@@ -26,6 +28,7 @@ import battamizLogo from "./assets/battamizdill-logo.png";
 
 const HinataGallery = lazy(() => import("./components/HinataGallery"));
 const Bots = lazy(() => import("./components/Bots"));
+const ShadowProtocolGame = lazy(() => import("./components/ShadowProtocolGame"));
 const Projects = lazy(() => import("./components/Projects"));
 const Resume = lazy(() => import("./components/Resume"));
 const About = lazy(() => import("./components/About"));
@@ -74,6 +77,13 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [showBackTop, setShowBackTop] = useState(false);
+  const [gpuState, setGpuState] = useState(() => applyWebsiteGpuMode(getSavedGpuMode()));
+
+  const cycleGpuMode = () => {
+    const order = ["auto", "max", "eco"];
+    const next = order[(order.indexOf(gpuState.mode) + 1) % order.length];
+    setGpuState(applyWebsiteGpuMode(next));
+  };
 
   // GPU-friendly scroll progress indicator & floating back-to-top button
   useEffect(() => {
@@ -151,9 +161,9 @@ function App() {
         style={{ transform: `scaleX(${scrollProgress / 100})` }}
         aria-hidden="true"
       />
-      <Stars />
-      <Player />
-      <Mascot />
+      <Stars paused={page === "game"} />
+      <Player paused={page === "game"} />
+      {page !== "game" && <Mascot />}
 
       <nav className={`navbar ${menuOpen ? "menu-open" : ""}`}>
         <a
@@ -182,7 +192,17 @@ function App() {
         </div>
 
         {/* Desktop Search Bar */}
-        <label className="search desktop-search">
+        <div className="nav-right-tools">
+          <button
+            type="button"
+            className={`gpu-pill tier-${gpuState.effectiveTier}`}
+            onClick={cycleGpuMode}
+            title={`GPU Engine: ${gpuState.hw.gpuName} (${gpuState.hw.cpuCores} Cores${gpuState.hw.ramGb ? ` · ${gpuState.hw.ramGb}GB RAM` : ""}) — Click to switch Auto / Max GPU / Eco`}
+          >
+            ⚡ GPU: {gpuState.mode === "auto" ? gpuState.effectiveTier.toUpperCase() : gpuState.mode.toUpperCase()}
+          </button>
+
+          <label className="search desktop-search">
           <FiSearch className="search-icon" aria-hidden="true" />
 
           <input
@@ -205,6 +225,7 @@ function App() {
             </button>
           )}
         </label>
+        </div>
 
         {/* Mobile Hamburger Toggle Button */}
         <button
@@ -281,6 +302,7 @@ function App() {
                 home: FiHome,
                 hinata: FiImage,
                 bots: FiCpu,
+                game: FiCrosshair,
                 projects: FiFolder,
                 resume: FiFileText,
                 about: FiUser,
@@ -335,6 +357,7 @@ function App() {
           {page === "home" && <Home />}
           {page === "hinata" && <HinataGallery />}
           {page === "bots" && <Bots />}
+          {page === "game" && <ShadowProtocolGame />}
           {page === "projects" && <Projects q={query} />}
           {page === "resume" && <Resume />}
           {page === "about" && <About />}

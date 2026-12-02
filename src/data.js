@@ -1,6 +1,6 @@
 import resumePdf from "./assets/Resume_Saransh-Gupta.pdf";
 
-export const PAGES = ["home", "hinata", "bots", "projects", "resume", "about", "collaborate", "contact"];
+export const PAGES = ["home", "hinata", "bots", "game", "projects", "resume", "about", "collaborate", "contact"];
 
 export const ME = {
   name: "Saransh Gupta",
@@ -109,6 +109,13 @@ export const PROMPT_ENGINEERING_EXPERTISE = [
 ];
 
 export const PROJECTS = [
+  {
+    t: "SHADOW PROTOCOL — Realistic 3D Tactical FPS",
+    d: "Playable browser-native Three.js first-person shooter featuring procedural bump-mapped PBR textures, dusk sky dome, gloved weapon mechanics (M4A1-S, M870, AWP, Glock-19), 4 articulated AI enemy classes, muzzle smoke, bullet craters, explosive barrels, and spatial WebAudio.",
+    tags: ["3D & Games", "Three.js", "WebGL"],
+    href: "#game",
+    ctaLabel: "Play 3D FPS",
+  },
   {
     t: "EU-AI Act Governance & Compliance Platform",
     d: "Enterprise AI regulatory compliance interface built at Testaing with risk classification workflows, audit checklists, and live reporting in React.js, Next.js, Tailwind & ShadCN.",

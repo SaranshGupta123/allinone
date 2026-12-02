@@ -19,3 +19,22 @@
 
 /api/*
   Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+
+/api/game/*
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, POST, OPTIONS
+  Access-Control-Allow-Headers: Content-Type, Authorization
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+
+/shadow-protocol/*
+  X-Frame-Options: SAMEORIGIN
+
+/shadow-protocol/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/games/*
+  X-Frame-Options: SAMEORIGIN
+
+/downloads/*
+  Content-Disposition: attachment
+  Cache-Control: public, max-age=86400

@@ -8,7 +8,7 @@ const readFileAsDataUrl = (file) =>
     reader.readAsDataURL(file);
   });
 
-function Player() {
+function Player({ paused = false }) {
   const [open, setOpen] = useState(false);
   const [songs, setSongs] = useState(SONGS);
   const [index, setIndex] = useState(0);
@@ -23,8 +23,14 @@ function Player() {
     if (!video) return;
 
     const src = customVideoSrc || VIDEO_SRC;
+    if (paused) {
+      video.pause();
+      video.style.opacity = 0;
+      return;
+    }
+
     if (videoEnabled && src) {
-      video.src = src;
+      if (video.getAttribute("src") !== src) video.src = src;
       video.muted = true;
       video.style.opacity = 1;
       video.play().catch(() => {});
@@ -36,14 +42,14 @@ function Player() {
     }
 
     const onVis = () => {
-      if (!videoEnabled) return;
+      if (!videoEnabled || paused) return;
       if (document.hidden) video.pause();
       else video.play().catch(() => {});
     };
 
     document.addEventListener("visibilitychange", onVis);
     return () => document.removeEventListener("visibilitychange", onVis);
-  }, [videoEnabled, customVideoSrc]);
+  }, [videoEnabled, customVideoSrc, paused]);
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = volume;

@@ -1,179 +1,208 @@
 import { useEffect, useRef } from "react";
 
-// Pre-render a glowing star sprite once so we NEVER call context.shadowBlur in the render loop
-function createStarSprite(colorRgba, glowRgba) {
-  const size = 20;
-  const off = document.createElement("canvas");
-  off.width = size;
-  off.height = size;
-  const ctx = off.getContext("2d");
-  const half = size / 2;
+// ============================================================================
+// GPU-ACCELERATED WEBGL SHADER STARFIELD (1 Draw Call, 0% CPU Per-Star Loop!)
+// Automatically pauses when #game is active so 100% GPU goes to the 3D FPS.
+// ============================================================================
 
-  const grad = ctx.createRadialGradient(half, half, 0.5, half, half, half);
-  grad.addColorStop(0, colorRgba);
-  grad.addColorStop(0.35, glowRgba);
-  grad.addColorStop(1, "rgba(0,0,0,0)");
+const VERT_SRC = `
+  attribute vec2 aPos;
+  attribute float aDepth;
+  attribute float aPhase;
+  attribute vec3 aColor;
+  uniform float uTime;
+  uniform vec2 uMouse;
+  uniform vec2 uRes;
+  uniform float uDpr;
+  varying vec3 vColor;
+  varying float vAlpha;
 
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, size, size);
-  return off;
+  void main() {
+    float y = mod(aPos.y - uTime * 0.018 * aDepth, 2.0) - 1.0;
+    float x = aPos.x + uMouse.x * 0.065 * aDepth;
+    float py = y - uMouse.y * 0.065 * aDepth;
+    gl_Position = vec4(x, py, 0.0, 1.0);
+    gl_PointSize = (4.5 + aDepth * 8.5) * uDpr;
+    vColor = aColor;
+    vAlpha = 0.34 + 0.62 * abs(sin(uTime * 0.9 * aDepth + aPhase));
+  }
+`;
+
+const FRAG_SRC = `
+  precision mediump float;
+  varying vec3 vColor;
+  varying float vAlpha;
+
+  void main() {
+    vec2 c = gl_PointCoord - vec2(0.5);
+    float d = length(c);
+    if (d > 0.5) discard;
+    float core = smoothstep(0.5, 0.06, d);
+    float glow = core * core * vAlpha;
+    gl_FragColor = vec4(vColor * glow, glow);
+  }
+`;
+
+function compileShader(gl, type, src) {
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+    gl.deleteShader(s);
+    return null;
+  }
+  return s;
 }
 
-function Stars() {
+function Stars({ paused = false }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas) return;
-    const context = canvas.getContext("2d", { alpha: true });
-    const reduce = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
+    if (!canvas || paused) return;
 
-    const sprites = {
-      red: createStarSprite("rgba(255, 64, 106, 1)", "rgba(255, 36, 83, 0.45)"),
-      blue: createStarSprite("rgba(110, 240, 255, 1)", "rgba(0, 210, 255, 0.45)"),
-      purple: createStarSprite("rgba(200, 140, 255, 1)", "rgba(168, 85, 247, 0.4)"),
-      white: createStarSprite("rgba(250, 244, 255, 0.95)", "rgba(255, 255, 255, 0.25)"),
-    };
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const gpuTier = document.documentElement.dataset.gpuTier || "medium";
 
-    let width = 0;
-    let height = 0;
-    const mouse = { x: 0, y: 0 };
-    let animationFrame = 0;
-    let lastFrameTime = 0;
-    let stars = [];
-    let shooting = null;
-    let resizeTimer = null;
+    // Try Hardware WebGL GPU Renderer first
+    const gl = canvas.getContext("webgl", {
+      alpha: true,
+      antialias: false,
+      depth: false,
+      stencil: false,
+      premultipliedAlpha: true,
+      powerPreference: "high-performance",
+      preserveDrawingBuffer: false,
+    });
 
-    const buildStars = () => {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
-      const isCompact = width <= 768;
-      const maxStars = isCompact ? 38 : 72;
-      const count = Math.min(maxStars, Math.max(24, Math.floor((width * height) / 22000)));
+    if (gl) {
+      const vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
+      const fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
+      if (vs && fs) {
+        const prog = gl.createProgram();
+        gl.attachShader(prog, vs);
+        gl.attachShader(prog, fs);
+        gl.linkProgram(prog);
+        gl.useProgram(prog);
 
-      stars = Array.from({ length: count }, () => {
-        const seed = Math.random();
-        return {
-          x: Math.random() * width,
-          y: Math.random() * height,
-          z: Math.random() * 0.85 + 0.15,
-          p: Math.random() * 6.28,
-          sprite:
-            seed < 0.26
-              ? sprites.red
-              : seed < 0.52
-                ? sprites.blue
-                : seed < 0.68
-                  ? sprites.purple
-                  : sprites.white,
-        };
-      });
-    };
+        const count = gpuTier === "high" ? 130 : gpuTier === "low" ? 48 : 85;
+        const palette = [
+          [1.0, 0.25, 0.42], // Crimson
+          [0.0, 0.9, 1.0],   // Electric Cyan
+          [0.72, 0.45, 1.0], // Chakra Violet
+          [0.98, 0.96, 1.0], // Starlight White
+        ];
 
-    const handleResize = () => {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(buildStars, 180);
-    };
-
-    const move = (event) => {
-      if (!width || !height) return;
-      mouse.x = event.clientX / width - 0.5;
-      mouse.y = event.clientY / height - 0.5;
-    };
-
-    // Cap background starfield at ~30 FPS — smooth visually, halves GPU/CPU work
-    const FRAME_INTERVAL = 33;
-
-    const tick = (time) => {
-      animationFrame = requestAnimationFrame(tick);
-
-      if (document.hidden || time - lastFrameTime < FRAME_INTERVAL) {
-        return;
-      }
-      lastFrameTime = time;
-
-      context.clearRect(0, 0, width, height);
-
-      for (let i = 0; i < stars.length; i++) {
-        const star = stars[i];
-        const px = star.x + mouse.x * 28 * star.z;
-        const py = star.y + mouse.y * 28 * star.z;
-        const alpha =
-          0.35 + 0.6 * Math.abs(Math.sin((time / 1100) * star.z + star.p));
-        const drawSize = 5 + star.z * 7;
-
-        context.globalAlpha = alpha;
-        context.drawImage(
-          star.sprite,
-          px - drawSize * 0.5,
-          py - drawSize * 0.5,
-          drawSize,
-          drawSize,
-        );
-
-        if (!reduce) {
-          star.y += star.z * 0.12;
-          if (star.y > height + 8) star.y = -8;
+        // Interleaved GPU vertex buffer: [x, y, depth, phase, r, g, b] = 7 floats/star
+        const data = new Float32Array(count * 7);
+        for (let i = 0; i < count; i++) {
+          const off = i * 7;
+          const col = palette[i % palette.length];
+          data[off] = Math.random() * 2 - 1;
+          data[off + 1] = Math.random() * 2 - 1;
+          data[off + 2] = 0.2 + Math.random() * 0.8;
+          data[off + 3] = Math.random() * 6.2831;
+          data[off + 4] = col[0];
+          data[off + 5] = col[1];
+          data[off + 6] = col[2];
         }
-      }
 
-      context.globalAlpha = 1;
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
 
-      if (!reduce && !shooting && Math.random() < 0.008) {
-        shooting = {
-          x: Math.random() * width,
-          y: Math.random() * height * 0.4,
-          l: 0,
-          isBlue: Math.random() < 0.5,
+        const stride = 7 * 4;
+        const bindAttr = (name, size, offsetFloats) => {
+          const loc = gl.getAttribLocation(prog, name);
+          if (loc >= 0) {
+            gl.enableVertexAttribArray(loc);
+            gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, offsetFloats * 4);
+          }
+        };
+        bindAttr("aPos", 2, 0);
+        bindAttr("aDepth", 1, 2);
+        bindAttr("aPhase", 1, 3);
+        bindAttr("aColor", 3, 4);
+
+        const uTime = gl.getUniformLocation(prog, "uTime");
+        const uMouse = gl.getUniformLocation(prog, "uMouse");
+        const uRes = gl.getUniformLocation(prog, "uRes");
+        const uDpr = gl.getUniformLocation(prog, "uDpr");
+
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.ONE, gl.ONE);
+
+        const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+        let dpr = 1;
+        let rafId = 0;
+        let resizeTimer = null;
+        let lastFrame = 0;
+        const minInterval = gpuTier === "low" ? 33 : 16;
+
+        const resize = () => {
+          dpr = Math.min(window.devicePixelRatio || 1, gpuTier === "high" ? 1.5 : 1.0);
+          const w = Math.max(1, Math.floor(window.innerWidth * dpr));
+          const h = Math.max(1, Math.floor(window.innerHeight * dpr));
+          canvas.width = w;
+          canvas.height = h;
+          gl.viewport(0, 0, w, h);
+          gl.uniform2f(uRes, w, h);
+          gl.uniform1f(uDpr, dpr);
+        };
+
+        const onResize = () => {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(resize, 150);
+        };
+
+        const onMove = (e) => {
+          mouse.tx = e.clientX / Math.max(1, window.innerWidth) - 0.5;
+          mouse.ty = e.clientY / Math.max(1, window.innerHeight) - 0.5;
+        };
+
+        const render = (now) => {
+          rafId = requestAnimationFrame(render);
+          if (document.hidden || now - lastFrame < minInterval) return;
+          lastFrame = now;
+
+          mouse.x += (mouse.tx - mouse.x) * 0.08;
+          mouse.y += (mouse.ty - mouse.y) * 0.08;
+
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.uniform1f(uTime, reduce ? 0.0 : now * 0.001);
+          gl.uniform2f(uMouse, reduce ? 0.0 : mouse.x, reduce ? 0.0 : mouse.y);
+          gl.drawArrays(gl.POINTS, 0, count);
+        };
+
+        resize();
+        window.addEventListener("resize", onResize, { passive: true });
+        if (!reduce) window.addEventListener("pointermove", onMove, { passive: true });
+        rafId = requestAnimationFrame(render);
+
+        return () => {
+          cancelAnimationFrame(rafId);
+          clearTimeout(resizeTimer);
+          window.removeEventListener("resize", onResize);
+          window.removeEventListener("pointermove", onMove);
+          gl.deleteBuffer(buf);
+          gl.deleteProgram(prog);
+          gl.deleteShader(vs);
+          gl.deleteShader(fs);
         };
       }
-
-      if (shooting) {
-        const gradient = context.createLinearGradient(
-          shooting.x,
-          shooting.y,
-          shooting.x - 100,
-          shooting.y - 50,
-        );
-        if (shooting.isBlue) {
-          gradient.addColorStop(0, "rgba(0, 229, 255, 0.9)");
-          gradient.addColorStop(0.45, "rgba(168, 85, 247, 0.55)");
-          gradient.addColorStop(1, "transparent");
-        } else {
-          gradient.addColorStop(0, "rgba(255, 36, 83, 0.9)");
-          gradient.addColorStop(0.45, "rgba(0, 229, 255, 0.5)");
-          gradient.addColorStop(1, "transparent");
-        }
-        context.strokeStyle = gradient;
-        context.lineWidth = 2;
-        context.beginPath();
-        context.moveTo(shooting.x, shooting.y);
-        context.lineTo(shooting.x - 100, shooting.y - 50);
-        context.stroke();
-
-        shooting.x += 22;
-        shooting.y += 11;
-        if (++shooting.l > 48) shooting = null;
-      }
-    };
-
-    buildStars();
-    window.addEventListener("resize", handleResize, { passive: true });
-    if (!reduce) {
-      window.addEventListener("pointermove", move, { passive: true });
     }
-    animationFrame = requestAnimationFrame(tick);
 
-    return () => {
-      cancelAnimationFrame(animationFrame);
-      clearTimeout(resizeTimer);
-      window.removeEventListener("resize", handleResize);
-      window.removeEventListener("pointermove", move);
-    };
-  }, []);
+    // Lightweight 2D Canvas fallback only if WebGL is disabled
+    const ctx = canvas.getContext("2d", { alpha: true });
+    if (!ctx) return undefined;
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    return undefined;
+  }, [paused]);
 
+  if (paused) return null;
   return <canvas id="stars" ref={canvasRef} aria-hidden="true" />;
 }
 

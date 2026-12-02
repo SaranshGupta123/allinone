@@ -1,6 +1,6 @@
 import { useRef } from "react";
 
-function Card({ t, d, tags, href, downloadHref }) {
+function Card({ t, d, tags, href, downloadHref, ctaLabel }) {
   const ref = useRef(null);
   const boundsRef = useRef(null);
   const rafRef = useRef(0);
@@ -25,8 +25,8 @@ function Card({ t, d, tags, href, downloadHref }) {
       const py = (clientY - bounds.top) / bounds.height;
 
       ref.current.style.transform =
-        `rotateY(${(px - 0.5) * 9}deg) ` +
-        `rotateX(${(0.5 - py) * 9}deg) scale(1.015)`;
+        `translate3d(0, 0, 0) perspective(900px) rotateY(${(px - 0.5) * 9}deg) ` +
+        `rotateX(${(0.5 - py) * 9}deg) scale3d(1.015, 1.015, 1)`;
       ref.current.style.setProperty("--x", `${px * 100}%`);
       ref.current.style.setProperty("--y", `${py * 100}%`);
     });
@@ -70,7 +70,7 @@ function Card({ t, d, tags, href, downloadHref }) {
               target={downloadHref ? "_blank" : undefined}
               rel={downloadHref ? "noopener noreferrer" : undefined}
             >
-              {downloadHref ? "View PDF" : "Open"}
+              {downloadHref ? "View PDF" : ctaLabel || "Open"}
             </a>
           )}
           {downloadHref && (

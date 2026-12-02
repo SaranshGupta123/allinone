@@ -21,12 +21,16 @@ import {
   FiTerminal,
   FiUsers,
   FiHash,
+  FiHardDrive,
+  FiMessageSquare,
+  FiAward,
 } from "react-icons/fi";
 import { FaDiscord, FaCrown } from "react-icons/fa";
 
 import { OAUTH_CONFIG } from "../utils/oauth";
 import { createOAuthState } from "../utils/security";
 import { BOTS } from "../botData";
+import BotSuiteTabs from "./BotSuiteTabs";
 import "./BotDashboard.css";
 
 const TOKEN_STORAGE_KEY = "battamiz_discord_token";
@@ -166,6 +170,11 @@ const PANEL_TABS = [
   { id: "overview", label: "Overview & Actions", icon: FiActivity },
   { id: "shields", label: "11 Shields & Limits", icon: FiShield },
   { id: "whitelists", label: "Whitelists & Roles", icon: FiUsers },
+  { id: "backups", label: "Backups & Recovery", icon: FiHardDrive },
+  { id: "tickets_vc", label: "Tickets & Temp VC", icon: FiMessageSquare },
+  { id: "mod_verify", label: "Mod & Verify Gate", icon: FiSliders },
+  { id: "leveling", label: "XP & Leaderboard", icon: FiAward },
+  { id: "embed_auto", label: "Embeds & Auto-Reply", icon: FiSend },
   { id: "logs", label: "Audit Logs & Sync", icon: FiTerminal },
 ];
 
@@ -1724,6 +1733,23 @@ function BotDashboard() {
                 </div>
               )}
             </div>
+          )}
+
+          {/* ================= INNER TABS 5–9: FULL SERVER SUITE ================= */}
+          {["backups", "tickets_vc", "mod_verify", "leveling", "embed_auto"].includes(
+            panelTab,
+          ) && (
+            <BotSuiteTabs
+              key={`${panelData.guild.id}-${panelTab}`}
+              panelTab={panelTab}
+              panelData={panelData}
+              setPanelData={setPanelData}
+              apiBase={BOT_API_URL.replace(/\/+$/, "")}
+              token={token}
+              apiOnline={apiOnline}
+              showToast={showToast}
+              setError={setError}
+            />
           )}
 
           {/* ================= INNER TAB 4: AUDIT LOGS & SYNC COMMANDS ================= */}
