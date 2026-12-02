@@ -23,5 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 
-# Local Netlify folder
+# Local Netlify folder & VPS runtime cloud game DB
 .netlify
+data/
