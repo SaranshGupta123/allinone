@@ -6,22 +6,55 @@
   directory = "netlify/functions"
   node_bundler = "esbuild"
 
+# Cloud Game Backend API (must come BEFORE SPA fallback!)
+[[redirects]]
+  from = "/api/game/*"
+  to = "/.netlify/functions/game-api/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/visitor-count"
+  to = "/.netlify/functions/visitor-count"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/api/collaborate"
+  to = "/.netlify/functions/collaborate"
+  status = 200
+  force = true
+
 # SPA Fallback for client-side routing
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
 
-# Security headers (mirrors public/_headers used by Cloudflare Pages)
+# Security headers (allows SAMEORIGIN iframes for /games/* while blocking external clickjacking)
 [[headers]]
   for = "/*"
   [headers.values]
     Strict-Transport-Security = "max-age=63072000; includeSubDomains; preload"
     X-Content-Type-Options = "nosniff"
-    X-Frame-Options = "DENY"
+    X-Frame-Options = "SAMEORIGIN"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Cross-Origin-Opener-Policy = "same-origin-allow-popups"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+
+[[headers]]
+  for = "/downloads/*"
+  [headers.values]
+    Content-Disposition = "attachment"
+    Cache-Control = "public, max-age=86400"
+
+[[headers]]
+  for = "/api/game/*"
+  [headers.values]
+    Access-Control-Allow-Origin = "*"
+    Access-Control-Allow-Methods = "GET, POST, OPTIONS"
+    Access-Control-Allow-Headers = "Content-Type, Authorization"
+    Cache-Control = "no-store, no-cache, must-revalidate, max-age=0"
 
 # Cache-control for functions
 [[headers]]
