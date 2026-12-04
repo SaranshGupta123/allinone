@@ -40,7 +40,7 @@ const BOT_FILTERS = [
   { id: "rainfall", label: "Rainfall Music" },
 ];
 
-const ACCESS_FILTERS = ["All", "Admin", "Public", "Whitelist"];
+const ACCESS_FILTERS = ["All", "Public", "Mod", "Admin", "Whitelist"];
 
 const DISCORD_PREVIEWS = [
   {

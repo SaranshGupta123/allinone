@@ -861,6 +861,11 @@
   color: #6ee7b7;
 }
 
+.meta-access-mod {
+  border-color: rgba(56, 189, 248, 0.38);
+  color: #7dd3fc;
+}
+
 .meta-access-whitelist {
   border-color: rgba(192, 132, 252, 0.38);
   color: #e9d5ff;
