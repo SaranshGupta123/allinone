@@ -3486,3 +3486,328 @@ main > h2::after {
         display: none;
     }
 }
+
+/* =========================================================
+   ENHANCED RESUME, PROJECT SECURITY BADGES & ATS PRINT MODE
+========================================================= */
+
+.card-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.card-domain-badge {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(0, 229, 255, 0.12);
+    border: 1px solid rgba(0, 229, 255, 0.32);
+    color: #80edff;
+}
+
+.card-impact-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(255, 30, 75, 0.14);
+    border: 1px solid rgba(255, 30, 75, 0.34);
+    color: #ffb3c1;
+}
+
+.card-security-note {
+    margin: 10px 0 12px;
+    padding: 7px 11px;
+    border-radius: 10px;
+    background: rgba(16, 185, 129, 0.09);
+    border: 1px solid rgba(52, 211, 153, 0.28);
+    color: #a7f3d0;
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+
+.resume-badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.resume-availability-pill {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    color: #6ee7b7;
+}
+
+.resume-contact-line {
+    color: var(--mute);
+    margin: 0 0 10px;
+    font-size: 14.5px;
+}
+
+.resume-quick-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    color: #e5d9e2;
+}
+
+.resume-quick-links a {
+    color: #80edff;
+    text-decoration: none;
+}
+
+.resume-quick-links a:hover {
+    text-decoration: underline;
+}
+
+.resume-inline-copy {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    font-size: 11.5px;
+    cursor: pointer;
+}
+
+.resume-inline-copy:hover {
+    border-color: rgba(0, 229, 255, 0.45);
+    background: rgba(0, 229, 255, 0.14);
+}
+
+.resume-privacy-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    color: #a7f3d0;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(52, 211, 153, 0.25);
+}
+
+.resume-summary-card {
+    padding: 22px 24px;
+    margin-bottom: 26px;
+}
+
+.resume-metrics-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.resume-metric-box {
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.resume-metric-box strong {
+    font-size: 20px;
+    color: #fff;
+    background: linear-gradient(135deg, #ff5d80, #00e5ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.resume-metric-box span {
+    font-size: 13px;
+    font-weight: 600;
+    color: #f3e8ee;
+}
+
+.resume-metric-box small {
+    font-size: 11.5px;
+    color: var(--mute);
+}
+
+.resume-track-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+}
+
+.resume-track-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--mute);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+}
+
+.resume-pdf-drawer {
+    padding: 16px 18px;
+    margin-bottom: 26px;
+}
+
+.resume-pdf-drawer-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.resume-pdf-frame {
+    width: 100%;
+    height: 620px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    background: #111;
+}
+
+.projects-header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.projects-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+}
+
+.projects-inline-search {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1 1 280px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--mute);
+}
+
+.projects-inline-search input {
+    flex: 1;
+    border: none;
+    background: transparent;
+    color: #fff;
+    font-size: 14px;
+    outline: none;
+}
+
+.projects-toolbar-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.chip-count {
+    opacity: 0.72;
+    font-size: 11px;
+    margin-left: 4px;
+}
+
+/* =========================================================
+   CLEAN ATS-FRIENDLY PRINT / SAVE-AS-PDF STYLESHEET
+========================================================= */
+@media print {
+    body,
+    html {
+        background: #ffffff !important;
+        color: #111111 !important;
+        font-family: Arial, Helvetica, sans-serif !important;
+    }
+
+    #bgv,
+    .veil,
+    #stars,
+    .navbar,
+    .mobile-menu-overlay,
+    .floating-top-btn,
+    .scroll-progress-bar,
+    .player,
+    .mascot,
+    footer,
+    .no-print,
+    .glare {
+        display: none !important;
+    }
+
+    main {
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .card,
+    .resume-hero-bar,
+    .exp-card,
+    .resume-summary-card,
+    .resume-metric-box,
+    .skill-group-card {
+        background: #ffffff !important;
+        color: #111111 !important;
+        border: 1px solid #d1d5db !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        transform: none !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    h2,
+    h3,
+    strong,
+    p,
+    li,
+    span,
+    small,
+    a {
+        color: #111111 !important;
+        -webkit-text-fill-color: #111111 !important;
+    }
+
+    .exp-badge,
+    .exp-period,
+    .resume-availability-pill,
+    .card-domain-badge,
+    .card-impact-pill,
+    .card-security-note,
+    .tags b {
+        background: #f3f4f6 !important;
+        border: 1px solid #9ca3af !important;
+        color: #111111 !important;
+    }
+
+    .grid,
+    .exp-timeline,
+    .skill-groups-grid {
+        content-visibility: visible !important;
+        gap: 10px !important;
+    }
+}

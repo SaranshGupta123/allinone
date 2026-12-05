@@ -1,9 +1,14 @@
 import { useRef } from "react";
+import { getSafeHref } from "../utils/security";
 
-function Card({ t, d, tags, href, downloadHref, ctaLabel }) {
+function Card({ t, d, tags = [], href, downloadHref, ctaLabel, badge, impact, securityNote }) {
   const ref = useRef(null);
   const boundsRef = useRef(null);
   const rafRef = useRef(0);
+
+  const safeHref = getSafeHref(href);
+  const safeDownloadHref = getSafeHref(downloadHref);
+  const isExternal = Boolean(safeHref && /^https?:\/\//i.test(safeHref));
 
   const enter = () => {
     if (!ref.current) return;
@@ -52,30 +57,49 @@ function Card({ t, d, tags, href, downloadHref, ctaLabel }) {
       onMouseLeave={leave}
     >
       <div className="glare" />
+      {(badge || impact) && (
+        <div className="card-meta-row">
+          {badge && <span className="card-domain-badge">{badge}</span>}
+          {impact && <span className="card-impact-pill">{impact}</span>}
+        </div>
+      )}
+
       <h3>{t}</h3>
       <p>{d}</p>
 
-      <div className="tags">
-        {tags.map((tag) => (
-          <b key={tag}>{tag}</b>
-        ))}
-      </div>
+      {securityNote && (
+        <div className="card-security-note" title="Security & architecture highlight">
+          <span>🛡️ {securityNote}</span>
+        </div>
+      )}
 
-      {(href || downloadHref) && (
+      {tags.length > 0 && (
+        <div className="tags">
+          {tags.map((tag) => (
+            <b key={tag}>{tag}</b>
+          ))}
+        </div>
+      )}
+
+      {(safeHref || safeDownloadHref) && (
         <p style={{ marginTop: 12, display: "flex", flexWrap: "wrap", gap: 10 }}>
-          {href && (
+          {safeHref && (
             <a
-              className={downloadHref ? "btn ghost btn-cyan" : "btn"}
-              href={href}
-              target={downloadHref ? "_blank" : undefined}
-              rel={downloadHref ? "noopener noreferrer" : undefined}
+              className={safeDownloadHref ? "btn ghost btn-cyan" : "btn"}
+              href={safeHref}
+              target={isExternal || safeDownloadHref ? "_blank" : undefined}
+              rel={isExternal || safeDownloadHref ? "noopener noreferrer" : undefined}
             >
-              {downloadHref ? "View PDF" : ctaLabel || "Open"}
+              {safeDownloadHref ? "View PDF" : ctaLabel || (isExternal ? "View Repo ↗" : "Open")}
             </a>
           )}
-          {downloadHref && (
-            <a className="btn btn-dual" href={downloadHref} download>
-              Download
+          {safeDownloadHref && (
+            <a
+              className="btn btn-dual"
+              href={safeDownloadHref}
+              download="Resume_Saransh-Gupta.pdf"
+            >
+              Download PDF
             </a>
           )}
         </p>

@@ -15,6 +15,7 @@ import { FaDiscord, FaBolt } from "react-icons/fa";
 import { sendEmailDirect, TARGET_EMAIL } from "../utils/sendEmail";
 import {
   sanitizeInput,
+  isValidEmail,
   checkSubmissionCooldown,
   markSubmissionTimestamp,
 } from "../utils/security";
@@ -74,6 +75,17 @@ function Contact() {
     const safeName = sanitizeInput(name, 100);
     const safeEmail = sanitizeInput(email, 160);
     const safeMessage = sanitizeInput(message, 4000);
+
+    if (!isValidEmail(safeEmail)) {
+      setSubmitting(false);
+      setFormNotice("Please enter a valid email address so I can reply to you.");
+      return;
+    }
+    if (safeMessage.length < 10) {
+      setSubmitting(false);
+      setFormNotice("Please write at least 10 characters in your message.");
+      return;
+    }
     const formattedSubject = `[Website Contact] ${topic} - from ${safeName || "Visitor"}`;
 
     const res = await sendEmailDirect({
