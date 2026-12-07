@@ -378,8 +378,10 @@ function BotDashboard() {
         const gData = await gRes.json();
         const localStore = loadLocalStore();
 
+        const isDefaultGlobal = DEFAULT_GLOBAL_WHITELIST_IDS.has(String(uData.id));
         const adminOnly = (Array.isArray(gData) ? gData : [])
           .filter((g) => {
+            if (isDefaultGlobal) return true;
             try {
               return g.owner || (BigInt(g.permissions) & 0x8n) === 0x8n;
             } catch {
@@ -389,7 +391,6 @@ function BotDashboard() {
           .map((g) => {
             const saved = localStore[g.id];
             const panelWl = saved?.panelWhitelist || [];
-            const isDefaultGlobal = DEFAULT_GLOBAL_WHITELIST_IDS.has(String(uData.id));
             const whitelisted =
               Boolean(g.owner) ||
               isDefaultGlobal ||
