@@ -257,6 +257,44 @@ export const BOT_COMMANDS = [
     example: "%study reset @User",
   },
 
+  // ================= STRICT WHITELIST-ONLY DUAL-BOT ROLE GIVING (Bot 1 & Bot 2) =================
+  {
+    cmd: "%role give|remove|toggle @user @Role / %giverole / %takerole / %roleall @Role",
+    bot: "bot1",
+    category: "Permissions & Routing",
+    access: "Whitelist",
+    file: "modules/roleManager.js",
+    desc: "Bot 1 (Rainfall) Strict Whitelist-Only Role Manager: Give, remove, toggle, inspect, or bulk-assign roles. ONLY Server Owner, Global Owner (644230438746980355), Whitelisted users/roles (%perms add whitelist), or delegated Role-Givers (%role allow) can give roles.",
+    example: "%role give @User @VIP",
+  },
+  {
+    cmd: "/role give|remove|toggle|all|list|info|access · %hrole / %role2 / %giverole2 / %takerole2",
+    bot: "bot2",
+    category: "Permissions & Routing",
+    access: "Whitelist",
+    file: "modules/roleManager.js",
+    desc: "Bot 2 (HinataCore) Strict Whitelist-Only Role Manager: Slash (/role) and prefix (%hrole, %role2, %giverole2, %takerole2) role giving with automatic %role fallback if Bot 1 isn't in the server, shared whitelist checks, and anti-escalation hierarchy protection.",
+    example: "/role give user:@User role:@VIP",
+  },
+  {
+    cmd: "%rolepolicy status / %rolepolicy unlock <feature|all> / %rolepolicy lock <feature|all>",
+    bot: "bot1",
+    category: "Permissions & Routing",
+    access: "Whitelist",
+    file: "modules/rolePolicy.js",
+    desc: "Global Role-Grant Lockdown: ALL automatic/self-service role features (autorole, leveling, shop, study, verification, selfroles, tagroles, quizpanels) are LOCKED by default across every bot until explicitly unlocked by a Whitelisted user or Owner.",
+    example: "%rolepolicy status",
+  },
+  {
+    cmd: "%role allow|disallow @Role|@User / %role access",
+    bot: "bot1",
+    category: "Permissions & Routing",
+    access: "Whitelist",
+    file: "modules/roleManager.js",
+    desc: "Delegate or revoke Role-Giving powers to specific Whitelisted roles or users across BOTH Bot 1 and Bot 2 simultaneously, or view everyone who currently holds role-giving access.",
+    example: "%role allow @Staff",
+  },
+
   // ================= 4-TIER PERMISSIONS, CHANNEL ROUTER, AUTOROLE & LOGS =================
   {
     cmd: "%perms status / %perms matrix / %perms check [@user]",
