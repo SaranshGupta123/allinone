@@ -182,6 +182,69 @@ const DISCORD_PREVIEWS = [
     reactions: [],
     buttons: [],
   },
+  {
+    id: "gamestats",
+    label: "🎯 Gaming Stats",
+    botName: "Battamiz Core",
+    botBadge: "BOT 1",
+    channel: "#🎯-gaming-stats",
+    commandUsed: "%gamer @Saransh (modules/gameStats.js)",
+    color: "#38bdf8",
+    title: "🪪 Saransh's Connected Gaming Profile",
+    description:
+      "• 🎯 **Valorant:** `TenZ#0505` (AP)\n• ✨ **Genshin Impact:** `800000001` (AR 60 · Abyss 12-3)\n• ⛏️ **Minecraft:** `Notch` (Java 3D Skin)\n• 🟥 **Roblox:** `Builderman` ✅",
+    fields: [
+      { name: "🔌 Zero-Key Live APIs", value: "Genshin · Minecraft · Roblox", inline: true },
+      { name: "🏆 Squad Directory", value: "%gamers val · %gamers mc", inline: true },
+    ],
+    footer: "Click any button below to fetch live stats • %gconnect to add games",
+    reactions: [],
+    buttons: [
+      { label: "✨ Live Genshin", style: "primary" },
+      { label: "⛏️ Live Minecraft", style: "success" },
+    ],
+  },
+  {
+    id: "drawing",
+    label: "🎨 Pixel Art & r/place",
+    botName: "Battamiz Core",
+    botBadge: "BOT 1",
+    channel: "#🎨-drawing",
+    commandUsed: "%draw 16 / %place (Pure-JS PNG Engine)",
+    color: "#ec4899",
+    title: "🎨 Interactive Pixel Studio (16×16) & Server r/place (32×32)",
+    description:
+      "Artist: @Saransh · Cursor: **(8, 8)** · Brush: 🩷 **Pink**\nPure Node.js `zlib` PNG renderer — zero native dependencies, 16-color palette, Flood Fill, Undo & Community Art Gallery!",
+    fields: [
+      { name: "🗺️ Server r/place", value: "32×32 Shared SQLite Canvas", inline: true },
+      { name: "🖼️ Vector Script", value: "%canvas bg; circle; rect; line", inline: true },
+    ],
+    footer: "Save masterpieces to %gallery with ❤️ Likes",
+    reactions: [{ emoji: "❤️", count: 32 }],
+    buttons: [
+      { label: "🖌️ Paint", style: "primary" },
+      { label: "💾 Save Art", style: "success" },
+    ],
+  },
+  {
+    id: "channels",
+    label: "📡 Dedicated Channels",
+    botName: "Battamiz Core",
+    botBadge: "BOT 1",
+    channel: "#admin-setup",
+    commandUsed: "%setchannel create all (34 Bot Routes)",
+    color: "#22c55e",
+    title: "✅ Dedicated Bot Channels Ready! (24 Modules · 34 Routes)",
+    description:
+      "• `aiassistant` → #🤖-ai-assistant ✅\n• `voicetotext` → #🎙️-voice-to-text ✅\n• `gamestats` → #🎯-gaming-stats ✅\n• `memes` → #😂-memes ✅ · `shipping` → #💘-shipping ✅\n• `confessions` → #🤫-confessions ✅ · `drawing` → #🎨-drawing ✅",
+    fields: [
+      { name: "🔒 Strict Lock Mode", value: "%setchannel lock all on", inline: true },
+      { name: "🟢 Suite Health", value: "%botstatus (SuiteGuard ON)", inline: true },
+    ],
+    footer: "Every bot throws messages ONLY in its own channel",
+    reactions: [],
+    buttons: [],
+  },
 ];
 
 function formatUptime(sec) {

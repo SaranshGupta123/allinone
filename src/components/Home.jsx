@@ -68,8 +68,8 @@ function Home() {
         {[
           ["4+ Yrs", "Experience", "🔥 2022 – Present"],
           ["80+", "GitHub Repos", "💻 Full-Stack, AI & Go"],
-          ["14+", "Enterprise AI UIs", "🧠 LLMs, RAG & Compliance"],
-          ["24/7", "Live Bot Suite", "🛡️ Anti-Nuke & Cloudflare"],
+          ["30+", "Projects & Systems", "🧠 AI · 3D · QA · C#"],
+          ["24-Mod", "Live Bot Suite", "🛡️ 34 Channel Routes"],
         ].map(([number, label, sub]) => (
           <div className="card stat-card" key={label}>
             <h3>{number}</h3>
@@ -79,9 +79,9 @@ function Home() {
         ))}
       </div>
 
-      <h2>Featured AI, Enterprise &amp; Full-Stack Work</h2>
+      <h2>Featured AI, 3D, Security &amp; Full-Stack Work</h2>
       <div className="grid">
-        {PROJECTS.slice(0, 6).map((project) => (
+        {PROJECTS.slice(0, 8).map((project) => (
           <Card key={project.t} {...project} />
         ))}
       </div>

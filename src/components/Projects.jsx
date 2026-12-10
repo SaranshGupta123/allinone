@@ -60,10 +60,11 @@ function Projects({ q = "" }) {
           <h2>
             Projects ({list.length}/{PROJECTS.length})
           </h2>
-          <p style={{ color: "var(--mute)", marginTop: 6, fontSize: 14.5, maxWidth: 720 }}>
-            Enterprise AI/LLM &amp; compliance platforms at Testaing, 3D defense RBAC at Small Arms
-            Factory, low-level multi-WAN networking, hardened 24/7 Discord suites, and highlights
-            from 80+ GitHub repositories.
+          <p style={{ color: "var(--mute)", marginTop: 6, fontSize: 14.5, maxWidth: 760 }}>
+            Complete showcase of my codebase: 24-Module Discord Bot Suite, Rainfall Music Monorepo,
+            NEON VICE 3D &amp; Shadow Protocol FPS, Playwright Audit Suite, Enterprise AI/LLM &amp;
+            Compliance UIs, Multi-WAN NetMerger, Native C# Desktop Utilities, Chrome Extensions &amp;
+            80+ GitHub repositories.
           </p>
         </div>
         <div className="projects-header-actions">
