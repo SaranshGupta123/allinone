@@ -1,6 +1,71 @@
 // src/utils/sendEmail.js
 
 export const TARGET_EMAIL = "Saranshgupta14.sg@gmail.com";
+export const SITE_ORIGIN = "https://battamizdill.com";
+const SUB_STORAGE_KEY = "battamiz_mail_subscription_v1";
+
+export function getMailSubscription() {
+  try {
+    const raw = window.localStorage.getItem(SUB_STORAGE_KEY);
+    if (!raw) return { email: "", subscribed: false, updatedAt: null };
+    const parsed = JSON.parse(raw);
+    return {
+      email: typeof parsed?.email === "string" ? parsed.email : "",
+      subscribed: Boolean(parsed?.subscribed),
+      updatedAt: parsed?.updatedAt || null,
+    };
+  } catch {
+    return { email: "", subscribed: false, updatedAt: null };
+  }
+}
+
+export function saveMailSubscription(email, subscribed) {
+  const cleanEmail = String(email || "").trim().toLowerCase().slice(0, 160);
+  const record = {
+    email: cleanEmail,
+    subscribed: Boolean(subscribed),
+    updatedAt: new Date().toISOString(),
+  };
+  try {
+    window.localStorage.setItem(SUB_STORAGE_KEY, JSON.stringify(record));
+    window.dispatchEvent(new CustomEvent("battamiz-mail-sub-change", { detail: record }));
+  } catch { }
+  return record;
+}
+
+export function buildMailPreferenceLinks(email) {
+  const safe = encodeURIComponent(String(email || "").trim().toLowerCase());
+  return {
+    subscribeUrl: `${SITE_ORIGIN}/?subscribe=${safe}#contact`,
+    unsubscribeUrl: `${SITE_ORIGIN}/?unsubscribe=${safe}#contact`,
+  };
+}
+
+export async function updateEmailSubscription({ email, action = "subscribe", source = "Website" }) {
+  const cleanEmail = String(email || "").trim().toLowerCase().slice(0, 160);
+  const isSub = action === "subscribe";
+  const record = saveMailSubscription(cleanEmail, isSub);
+  const links = buildMailPreferenceLinks(cleanEmail);
+
+  const res = await sendEmailDirect({
+    name: cleanEmail.split("@")[0] || "Subscriber",
+    email: cleanEmail,
+    subject: isSub
+      ? `[BattamizDill] New Email Subscriber: ${cleanEmail}`
+      : `[BattamizDill] Unsubscribe Request: ${cleanEmail}`,
+    message: isSub
+      ? `${cleanEmail} subscribed to email updates from ${source}.\n\nUnsubscribe link: ${links.unsubscribeUrl}`
+      : `${cleanEmail} unsubscribed from email updates via ${source}.\n\nRe-subscribe link: ${links.subscribeUrl}`,
+    type: isSub ? "Email Subscribe" : "Email Unsubscribe",
+    subscribed: isSub,
+    extra: {
+      Subscription_Action: isSub ? "SUBSCRIBED" : "UNSUBSCRIBED",
+      Source: source,
+    },
+  });
+
+  return { ...res, record };
+}
 
 /**
  * Sends contact or collaboration messages directly to Saransh's mailbox.
@@ -23,12 +88,32 @@ export async function sendEmailDirect({
   subject,
   message,
   type = "General Inquiry",
+  subscribed,
   extra = {},
 }) {
   const targetEmail =
     import.meta.env?.VITE_CONTACT_EMAIL || TARGET_EMAIL;
   const web3Key = import.meta.env?.VITE_WEB3FORMS_ACCESS_KEY;
   const formspreeId = import.meta.env?.VITE_FORMSPREE_ID;
+
+  const storedSub = getMailSubscription();
+  const isSubscribed =
+    typeof subscribed === "boolean"
+      ? subscribed
+      : Boolean(storedSub.subscribed && (!email || storedSub.email === String(email).trim().toLowerCase()));
+  const prefLinks = buildMailPreferenceLinks(email || storedSub.email || targetEmail);
+  const subscriptionMeta = {
+    Email_Subscription: isSubscribed ? "Subscribed" : "Unsubscribed",
+    Subscribe_URL: prefLinks.subscribeUrl,
+    Unsubscribe_URL: prefLinks.unsubscribeUrl,
+  };
+  const mergedExtra = { ...extra, ...subscriptionMeta };
+  const footerBlock =
+    `\n\n────────────────────────\n` +
+    `Email Updates: ${isSubscribed ? "Subscribed" : "Unsubscribed"}\n` +
+    `Subscribe: ${prefLinks.subscribeUrl}\n` +
+    `Unsubscribe: ${prefLinks.unsubscribeUrl}`;
+  const fullMessage = `${message || ""}${footerBlock}`;
 
   // 1. If Web3Forms Access Key is provided in .env, use Web3Forms
   if (web3Key) {
@@ -44,10 +129,10 @@ export async function sendEmailDirect({
           name: name || "Website Visitor",
           email: email || targetEmail,
           subject: subject || `[Portfolio] Message from ${name || "Visitor"}`,
-          message,
+          message: fullMessage,
           category: type,
           from_name: "BattamizDill Portfolio",
-          ...extra,
+          ...mergedExtra,
         }),
       });
 
@@ -77,9 +162,9 @@ export async function sendEmailDirect({
           name: name || "Website Visitor",
           email: email || targetEmail,
           _subject: subject,
-          message,
+          message: fullMessage,
           category: type,
-          ...extra,
+          ...mergedExtra,
         }),
       });
 
@@ -107,9 +192,9 @@ export async function sendEmailDirect({
       email: email || "no-reply@battamizdill.dev",
       _replyto: email || targetEmail,
       _subject: subject || `[BattamizDill] New Message from ${name || "Visitor"}`,
-      message: message,
+      message: fullMessage,
       Submission_Type: type,
-      ...extra,
+      ...mergedExtra,
       _template: "table",
       _captcha: "false",
     };

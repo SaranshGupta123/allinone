@@ -14,12 +14,13 @@ import {
   FiHeart,
   FiBookOpen,
   FiLoader,
+  FiSliders,
 } from "react-icons/fi";
 import { HINATA_GALLERY } from "../hinataData";
 import battamizLogo from "../assets/battamizdill-logo.png";
 import {
   DEFAULT_HINATA_PROFILE,
-  QUICK_CHARACTERS,
+  SEARCH_MODES,
   fetchCharacterDetails,
   fetchCharacterImagesPage,
   isHinataQuery,
@@ -193,6 +194,7 @@ function LightboxModal({ item, index, total, onClose, onPrev, onNext }) {
 }
 
 function HinataGallery() {
+  const [searchMode, setSearchMode] = useState("character"); // "character" | "anime" | "things" | "all"
   const [inputValue, setInputValue] = useState("");
   const [activeQuery, setActiveQuery] = useState("Hinata");
   const [profile, setProfile] = useState(DEFAULT_HINATA_PROFILE);
@@ -206,12 +208,36 @@ function HinataGallery() {
   const [statusMessage, setStatusMessage] = useState("");
   const [bioExpanded, setBioExpanded] = useState(false);
 
+  // Multi-Filter State (stackable!)
   const [category, setCategory] = useState("All");
-  const [only2K, setOnly2K] = useState(false);
+  const [qualityFilter, setQualityFilter] = useState("all"); // "all" | "4k" | "2k" | "fhd"
+  const [orientationFilter, setOrientationFilter] = useState("all"); // "all" | "portrait" | "landscape" | "square"
+  const [sourceFilter, setSourceFilter] = useState("All");
+  const [sortBy, setSortBy] = useState("best"); // "best" | "resolution" | "portrait" | "landscape"
   const [activeIndex, setActiveIndex] = useState(null);
 
   const requestIdRef = useRef(0);
-  const isDefaultHinata = profile.isDefaultHinata;
+  const isDefaultHinata = profile.isDefaultHinata && searchMode === "character";
+  const currentModeObj = useMemo(
+    () => SEARCH_MODES.find((m) => m.id === searchMode) || SEARCH_MODES[0],
+    [searchMode],
+  );
+
+  const clearFilters = useCallback(() => {
+    setCategory("All");
+    setQualityFilter("all");
+    setOrientationFilter("all");
+    setSourceFilter("All");
+    setSortBy("best");
+    setActiveIndex(null);
+  }, []);
+
+  const hasActiveFilters =
+    category !== "All" ||
+    qualityFilter !== "all" ||
+    orientationFilter !== "all" ||
+    sourceFilter !== "All" ||
+    sortBy !== "best";
 
   const markBroken = useCallback((id) => {
     setBrokenIds((prev) => {
@@ -224,6 +250,7 @@ function HinataGallery() {
 
   const resetToDefaultHinata = useCallback(() => {
     requestIdRef.current += 1;
+    setSearchMode("character");
     setInputValue("");
     setActiveQuery("Hinata");
     setProfile(DEFAULT_HINATA_PROFILE);
@@ -231,43 +258,44 @@ function HinataGallery() {
     setBrokenIds(new Set());
     setNextPage(1);
     setHasMore(true);
-    setCategory("All");
-    setOnly2K(false);
-    setActiveIndex(null);
+    clearFilters();
     setLoadingSearch(false);
     setLoadingMore(false);
     setBioExpanded(false);
     setStatusMessage("");
-  }, []);
+  }, [clearFilters]);
 
   const runCharacterSearch = useCallback(
-    async (rawName) => {
+    async (rawName, modeOverride = null) => {
+      const targetMode = modeOverride || searchMode;
       const q = (rawName || "").trim();
-      if (isHinataQuery(q)) {
+      if (targetMode === "character" && isHinataQuery(q)) {
         resetToDefaultHinata();
         return;
       }
+      if (!q) return;
 
       const reqId = ++requestIdRef.current;
+      setSearchMode(targetMode);
       setInputValue(q);
       setActiveQuery(q);
       setLoadingSearch(true);
       setLoadingMore(false);
-      setCategory("All");
-      setOnly2K(false);
-      setActiveIndex(null);
+      clearFilters();
       setBrokenIds(new Set());
       setBioExpanded(false);
-      setStatusMessage(`Fetching live character details & 2K artworks for "${q}"...`);
+      const modeLabel =
+        SEARCH_MODES.find((m) => m.id === targetMode)?.label || "Characters";
+      setStatusMessage(`Fetching ${modeLabel} results & high-res visuals for "${q}"...`);
 
       try {
-        const fetchedProfile = await fetchCharacterDetails(q);
+        const fetchedProfile = await fetchCharacterDetails(q, targetMode);
         if (requestIdRef.current !== reqId) return;
         setProfile(fetchedProfile);
 
         const existing = new Set();
         const { items: page1Items, hasMore: moreAvail, resolvedTag } =
-          await fetchCharacterImagesPage(fetchedProfile, 1, existing, 1);
+          await fetchCharacterImagesPage(fetchedProfile, 1, existing, 1, targetMode);
         if (requestIdRef.current !== reqId) return;
 
         if (resolvedTag && !fetchedProfile.booruTag) {
@@ -279,19 +307,37 @@ function HinataGallery() {
         setHasMore(moreAvail || page1Items.length > 0);
         setStatusMessage(
           page1Items.length > 0
-            ? `Loaded ${page1Items.length} verified artworks & full profile for ${fetchedProfile.name}.`
-            : `Loaded character details for ${fetchedProfile.name}, but no public images matched that query.`,
+            ? `Loaded ${page1Items.length} verified ${modeLabel} results for ${fetchedProfile.name}.`
+            : `Loaded profile for ${fetchedProfile.name}, but no public images matched in "${modeLabel}" mode — try switching tabs!`,
         );
       } catch {
         if (requestIdRef.current !== reqId) return;
-        setStatusMessage(`Could not fetch results for "${q}". Try another name or retry.`);
+        setStatusMessage(`Could not fetch results for "${q}". Try another query or tab.`);
       } finally {
         if (requestIdRef.current === reqId) {
           setLoadingSearch(false);
         }
       }
     },
-    [resetToDefaultHinata],
+    [clearFilters, resetToDefaultHinata, searchMode],
+  );
+
+  const handleModeTabClick = useCallback(
+    (nextMode) => {
+      if (nextMode === searchMode) return;
+      setSearchMode(nextMode);
+      const q = inputValue.trim();
+      if (q) {
+        runCharacterSearch(q, nextMode);
+      } else if (nextMode === "character") {
+        resetToDefaultHinata();
+      } else {
+        const defPick =
+          SEARCH_MODES.find((m) => m.id === nextMode)?.quickPicks?.[0] || "Midnight Tokyo";
+        runCharacterSearch(defPick, nextMode);
+      }
+    },
+    [inputValue, resetToDefaultHinata, runCharacterSearch, searchMode],
   );
 
   const handleFetchMore = useCallback(async () => {
@@ -312,6 +358,7 @@ function HinataGallery() {
           pageToTry,
           existing,
           items.length + added.length + 1,
+          searchMode,
         );
         if (requestIdRef.current !== reqId) return;
         if (res.resolvedTag && !profile.booruTag) {
@@ -363,13 +410,44 @@ function HinataGallery() {
     return Array.from(set);
   }, [validItems]);
 
+  const sources = useMemo(() => {
+    const set = new Set(["All"]);
+    for (const it of validItems) {
+      set.add(it.source || "Curated");
+    }
+    return Array.from(set);
+  }, [validItems]);
+
   const filtered = useMemo(() => {
-    return validItems.filter((item) => {
+    const out = validItems.filter((item) => {
       if (category !== "All" && item.category !== category) return false;
-      if (only2K && !item.is2K) return false;
+      if (sourceFilter !== "All" && (item.source || "Curated") !== sourceFilter) return false;
+      if (orientationFilter !== "all" && (item.orientation || "landscape") !== orientationFilter) {
+        return false;
+      }
+      if (qualityFilter === "4k" && item.quality !== "4K UHD") return false;
+      if (qualityFilter === "2k" && !item.is2K) return false;
+      if (qualityFilter === "fhd" && item.quality === "HD") return false;
       return true;
     });
-  }, [validItems, category, only2K]);
+
+    if (sortBy === "resolution") {
+      return [...out].sort(
+        (a, b) => (b.width || 0) * (b.height || 0) - (a.width || 0) * (a.height || 0),
+      );
+    }
+    if (sortBy === "portrait") {
+      return [...out].sort(
+        (a, b) => Number(b.orientation === "portrait") - Number(a.orientation === "portrait"),
+      );
+    }
+    if (sortBy === "landscape") {
+      return [...out].sort(
+        (a, b) => Number(b.orientation === "landscape") - Number(a.orientation === "landscape"),
+      );
+    }
+    return out;
+  }, [validItems, category, sourceFilter, orientationFilter, qualityFilter, sortBy]);
 
   const activeItem =
     activeIndex !== null && filtered[activeIndex] ? filtered[activeIndex] : null;
@@ -459,16 +537,34 @@ function HinataGallery() {
         </div>
       </div>
 
-      {/* Live Character Search Form */}
+      {/* Search Mode Tabs — Pick Exactly What You Want! */}
+      <div className="hinata-mode-tabs" role="tablist" aria-label="Search category tabs">
+        {SEARCH_MODES.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            role="tab"
+            aria-selected={searchMode === m.id}
+            className={`hinata-mode-tab${searchMode === m.id ? " active" : ""}`}
+            onClick={() => handleModeTabClick(m.id)}
+            disabled={loadingSearch}
+          >
+            <span aria-hidden="true">{m.emoji}</span>
+            <span>{m.label}</span>
+          </button>
+        ))}
+      </div>
+
+      {/* Live Search Form */}
       <form className="hinata-controls" onSubmit={handleSubmit}>
         <label className="hinata-search-box">
           <FiSearch aria-hidden="true" />
           <input
             type="search"
-            placeholder="Type any name (Sakura, Naruto, Itachi, Gojo, Nezuko, Zero Two...) & press Enter"
+            placeholder={currentModeObj.placeholder}
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
-            aria-label="Search character name for images and details"
+            aria-label={`Search ${currentModeObj.label}`}
           />
           {inputValue && (
             <button
@@ -496,40 +592,29 @@ function HinataGallery() {
           ) : (
             <>
               <FiSearch aria-hidden="true" />
-              <span>Fetch Character</span>
+              <span>Search {currentModeObj.label}</span>
             </>
           )}
         </button>
-
-        <button
-          type="button"
-          className={`chip hinata-2k-toggle ${only2K ? "on" : ""}`}
-          onClick={() => {
-            setOnly2K((prev) => !prev);
-            setActiveIndex(null);
-          }}
-        >
-          {only2K ? "⚡ 2K / 4K Only: ON" : "⚡ Filter 2K / 4K Only"}
-        </button>
       </form>
 
-      {/* Quick Character Pills */}
+      {/* Quick Picks Tailored to Active Tab */}
       <div className="hinata-quick-row">
-        <span className="hinata-quick-label">Quick Fetch:</span>
-        {QUICK_CHARACTERS.map((charName) => {
+        <span className="hinata-quick-label">Quick {currentModeObj.label}:</span>
+        {currentModeObj.quickPicks.map((pickName) => {
           const isActive =
-            (charName === "Hinata" && isDefaultHinata) ||
+            (pickName === "Hinata" && isDefaultHinata) ||
             (!isDefaultHinata &&
-              activeQuery.toLowerCase() === charName.toLowerCase());
+              activeQuery.toLowerCase() === pickName.toLowerCase());
           return (
             <button
-              key={charName}
+              key={pickName}
               type="button"
               className={`hinata-quick-pill${isActive ? " active" : ""}`}
-              onClick={() => runCharacterSearch(charName)}
+              onClick={() => runCharacterSearch(pickName, searchMode)}
               disabled={loadingSearch}
             >
-              {charName === "Hinata" ? "🌸 Hinata (Default)" : charName}
+              {pickName === "Hinata" ? "🌸 Hinata (Default)" : pickName}
             </button>
           );
         })}
@@ -641,21 +726,101 @@ function HinataGallery() {
 
       {statusMessage && <div className="hinata-status-bar">{statusMessage}</div>}
 
-      {/* Category Filter Chips */}
-      <div className="chips hinata-chips">
-        {categories.map((cat) => (
-          <button
-            key={cat}
-            type="button"
-            className={`chip${cat === category ? " on" : ""}`}
-            onClick={() => {
-              setCategory(cat);
+      {/* Multi-Filter Toolbar (Quality + Orientation + Source + Sort + Categories) */}
+      <div className="hinata-multifilter-bar card">
+        <div className="hinata-mf-row">
+          <span className="hinata-mf-label">
+            <FiSliders aria-hidden="true" /> Filters:
+          </span>
+
+          <select
+            className="hinata-mf-select"
+            value={qualityFilter}
+            onChange={(e) => {
+              setQualityFilter(e.target.value);
               setActiveIndex(null);
             }}
+            aria-label="Filter by quality"
           >
-            {cat}
-          </button>
-        ))}
+            <option value="all">⚡ All Quality</option>
+            <option value="4k">👑 4K UHD Only</option>
+            <option value="2k">⚡ 2K / 4K Only</option>
+            <option value="fhd">✨ Full HD+</option>
+          </select>
+
+          <select
+            className="hinata-mf-select"
+            value={orientationFilter}
+            onChange={(e) => {
+              setOrientationFilter(e.target.value);
+              setActiveIndex(null);
+            }}
+            aria-label="Filter by orientation"
+          >
+            <option value="all">📐 All Shapes</option>
+            <option value="portrait">📱 Portrait (Phone)</option>
+            <option value="landscape">🖥️ Landscape (PC)</option>
+            <option value="square">⬜ Square (Avatar)</option>
+          </select>
+
+          <select
+            className="hinata-mf-select"
+            value={sourceFilter}
+            onChange={(e) => {
+              setSourceFilter(e.target.value);
+              setActiveIndex(null);
+            }}
+            aria-label="Filter by source"
+          >
+            {sources.map((src) => (
+              <option key={src} value={src}>
+                {src === "All" ? "🌐 All Sources" : `📡 ${src}`}
+              </option>
+            ))}
+          </select>
+
+          <select
+            className="hinata-mf-select"
+            value={sortBy}
+            onChange={(e) => {
+              setSortBy(e.target.value);
+              setActiveIndex(null);
+            }}
+            aria-label="Sort results"
+          >
+            <option value="best">🎯 Sort: Best Match</option>
+            <option value="resolution">💎 Sort: Highest Res</option>
+            <option value="portrait">📱 Sort: Portraits First</option>
+            <option value="landscape">🖥️ Sort: Landscapes First</option>
+          </select>
+
+          {hasActiveFilters && (
+            <button
+              type="button"
+              className="hinata-mf-reset"
+              onClick={clearFilters}
+            >
+              <FiRotateCcw aria-hidden="true" /> Reset Filters
+            </button>
+          )}
+        </div>
+
+        {/* Category Filter Chips */}
+        <div className="chips hinata-chips">
+          {categories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              className={`chip${cat === category ? " on" : ""}`}
+              onClick={() => {
+                setCategory(cat);
+                setActiveIndex(null);
+              }}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Cards Grid */}

@@ -1,65 +1,60 @@
-import { EXPERIENCE, ME, PROJECTS, RESUME } from "../data";
+import { EXPERIENCE, ME, PROJECTS } from "../data";
 import Card from "./Card";
 import Collaborate from "./Collaborate";
 
 function Home() {
   return (
     <>
-      <section className="hero">
-        <div>
-          <div className="hero-baddie-badge">
-            <span className="badge-flame">🔥</span>
-            <span>4+ Years Experience · Full-Stack &amp; Prompt Engineer</span>
-            <span className="badge-spark">⚡</span>
+      <section className="hero clean-hero">
+        <div className="clean-hero-copy">
+          <div className="clean-eyebrow">
+            <span className="clean-dot" />
+            <span>Full-Stack &amp; AI Engineer · 4+ Years</span>
           </div>
 
           <h1>
-            Hi, I'm {ME.name}
+            Hi, I&apos;m {ME.name}
             <span className="hero-gradient-text">
-              Full-Stack Engineer &amp; Prompt Architect.
+              Building Clean Web Apps, AI Systems &amp; Real-Time Tools.
             </span>
           </h1>
 
-          <p>{ME.bio}</p>
+          <p className="clean-lead">{ME.bio}</p>
 
-          <div className="hero-baddie-tags">
-            <span className="b-tag neon">🧠 Prompt Engineering &amp; LLMs</span>
-            <span className="b-tag blue">⚛️ React · Next.js · Three.js</span>
-            <span className="b-tag purple">🤖 Agentic AI &amp; RAG Pipelines</span>
-            <span className="b-tag red">🛡️ 4+ Yrs · 80+ Repos · Discord Bots</span>
-          </div>
-
-          <div className="hero-cta-group">
-            <a className="btn btn-dual" href="#game">
-              🎯 Play 3D FPS Game
+          <div className="hero-cta-group clean-cta-group">
+            <a className="btn btn-dual" href="#pulse">
+              Open Pulse Chat
             </a>
-            <a className="btn ghost btn-cyan" href="#projects">
+            <a className="btn ghost" href="#projects">
               Explore Projects
             </a>
-            <a className="btn ghost" href="#resume">
-              4+ Yrs Experience &amp; Resume
-            </a>
-            <a className="btn ghost btn-cyan" href="#gamestats">
-              🎯 GameStats, Coach &amp; Deals
-            </a>
-            <a className="btn ghost" href="#bots">
-              Discord Bots &amp; Panel
-            </a>
             <a className="btn ghost" href="#contact">
-              Hire / Contact
+              Contact Me
             </a>
+          </div>
+
+          <div className="clean-quick-links">
+            <a href="#hinata">Hinata Gallery</a>
+            <span>·</span>
+            <a href="#bots">Discord Bots</a>
+            <span>·</span>
+            <a href="#game">3D Game</a>
+            <span>·</span>
+            <a href="#gamestats">GameStats</a>
+            <span>·</span>
+            <a href="#resume">Resume</a>
           </div>
         </div>
 
         <div className="scene" aria-hidden="true">
           <div className="cube">
             {[
-              "Prompt Eng 🧠",
-              "4+ Years ⚡",
-              "Agentic AI 🤖",
-              "React ⚛️",
-              "Three.js 🧊",
-              "Battamiz 🌸",
+              "Pulse Chat",
+              "AI Systems",
+              "React & Node",
+              "Three.js",
+              "Security",
+              "Battamiz",
             ].map((face) => (
               <i key={face}>{face}</i>
             ))}
@@ -67,12 +62,12 @@ function Home() {
         </div>
       </section>
 
-      <div className="stats">
+      <div className="stats clean-stats">
         {[
-          ["4+ Yrs", "Experience", "🔥 2022 – Present"],
-          ["80+", "GitHub Repos", "💻 Full-Stack, AI & Go"],
-          ["30+", "Projects & Systems", "🧠 AI · 3D · QA · C#"],
-          ["24-Mod", "Live Bot Suite", "🛡️ 34 Channel Routes"],
+          ["4+ Yrs", "Experience", "2022 – Present"],
+          ["80+", "GitHub Repos", "Full-Stack & AI"],
+          ["30+", "Shipped Systems", "Web · 3D · Security"],
+          ["24/7", "Live Suite", "Chat & Discord Bots"],
         ].map(([number, label, sub]) => (
           <div className="card stat-card" key={label}>
             <h3>{number}</h3>
@@ -82,14 +77,24 @@ function Home() {
         ))}
       </div>
 
-      <h2>Featured AI, 3D, Security &amp; Full-Stack Work</h2>
+      <div className="clean-section-head">
+        <h2>Featured Work</h2>
+        <a href="#projects" className="clean-section-link">
+          View all projects →
+        </a>
+      </div>
       <div className="grid">
-        {PROJECTS.slice(0, 8).map((project) => (
+        {PROJECTS.slice(0, 6).map((project) => (
           <Card key={project.t} {...project} />
         ))}
       </div>
 
-      <h2>Experience Snapshot</h2>
+      <div className="clean-section-head">
+        <h2>Experience</h2>
+        <a href="#resume" className="clean-section-link">
+          Full resume →
+        </a>
+      </div>
       <div className="exp-timeline">
         {EXPERIENCE.map((item) => (
           <article className="card exp-card" key={`${item.company}-${item.period}`}>
@@ -109,7 +114,7 @@ function Home() {
               ))}
             </ul>
             <div className="tags" style={{ marginTop: 12 }}>
-              {item.stack.slice(0, 6).map((tech) => (
+              {item.stack.slice(0, 5).map((tech) => (
                 <b key={tech}>{tech}</b>
               ))}
             </div>
@@ -117,14 +122,7 @@ function Home() {
         ))}
       </div>
 
-      <h2>Resume &amp; Highlights</h2>
-      <div className="grid">
-        {RESUME.slice(0, 4).map((item) => (
-          <Card key={item.t} {...item} />
-        ))}
-      </div>
-
-      <div style={{ marginTop: 52 }}>
+      <div style={{ marginTop: 56 }}>
         <Collaborate isHomeSection={true} />
       </div>
     </>

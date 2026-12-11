@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   FiSend,
   FiMail,
@@ -10,9 +10,17 @@ import {
   FiCheckCircle,
   FiClock,
   FiCornerDownRight,
+  FiBell,
+  FiBellOff,
 } from "react-icons/fi";
 import { FaDiscord, FaBolt } from "react-icons/fa";
-import { sendEmailDirect, TARGET_EMAIL } from "../utils/sendEmail";
+import {
+  sendEmailDirect,
+  TARGET_EMAIL,
+  getMailSubscription,
+  saveMailSubscription,
+  updateEmailSubscription,
+} from "../utils/sendEmail";
 import {
   sanitizeInput,
   isValidEmail,
@@ -41,6 +49,58 @@ function Contact() {
   const [honeypot, setHoneypot] = useState("");
   const [turnstileToken, setTurnstileToken] = useState("");
   const [formNotice, setFormNotice] = useState("");
+  const [wantSubscribe, setWantSubscribe] = useState(() => {
+    const s = getMailSubscription();
+    return s.email ? s.subscribed : true;
+  });
+  const [subBanner, setSubBanner] = useState("");
+  const [subToggling, setSubToggling] = useState(false);
+
+  // Auto-handle one-click Subscribe / Unsubscribe links from delivered emails
+  useEffect(() => {
+    try {
+      const searchParams = new URLSearchParams(window.location.search);
+      const hashQuery = window.location.hash.includes("?")
+        ? new URLSearchParams(window.location.hash.split("?")[1])
+        : new URLSearchParams();
+      const unsubEmail = searchParams.get("unsubscribe") || hashQuery.get("unsubscribe");
+      const subEmailParam = searchParams.get("subscribe") || hashQuery.get("subscribe");
+      if (unsubEmail && isValidEmail(unsubEmail)) {
+        setEmail(unsubEmail);
+        setWantSubscribe(false);
+        saveMailSubscription(unsubEmail, false);
+        setSubBanner(`🔕 ${unsubEmail} has been unsubscribed from email updates.`);
+      } else if (subEmailParam && isValidEmail(subEmailParam)) {
+        setEmail(subEmailParam);
+        setWantSubscribe(true);
+        saveMailSubscription(subEmailParam, true);
+        setSubBanner(`🔔 ${subEmailParam} is now subscribed to email updates!`);
+      }
+    } catch { }
+  }, []);
+
+  const handleQuickSubToggle = async (targetEmail, nextSubscribe) => {
+    if (!isValidEmail(targetEmail)) {
+      setFormNotice("Enter a valid email address to subscribe or unsubscribe.");
+      return;
+    }
+    setSubToggling(true);
+    try {
+      await updateEmailSubscription({
+        email: targetEmail,
+        action: nextSubscribe ? "subscribe" : "unsubscribe",
+        source: "Contact Page",
+      });
+      setWantSubscribe(nextSubscribe);
+      setSubBanner(
+        nextSubscribe
+          ? `🔔 ${targetEmail} subscribed to email updates!`
+          : `🔕 ${targetEmail} unsubscribed from email updates.`
+      );
+    } finally {
+      setSubToggling(false);
+    }
+  };
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -88,12 +148,15 @@ function Contact() {
     }
     const formattedSubject = `[Website Contact] ${topic} - from ${safeName || "Visitor"}`;
 
+    saveMailSubscription(safeEmail, wantSubscribe);
+
     const res = await sendEmailDirect({
       name: safeName,
       email: safeEmail,
       subject: formattedSubject,
       message: safeMessage,
       type: "Contact Page",
+      subscribed: wantSubscribe,
       extra: {
         Topic: topic,
       },
@@ -303,6 +366,24 @@ function Contact() {
 
                   <button
                     type="button"
+                    className={`btn contact-sub-btn ${wantSubscribe ? "unsub" : "sub"}`}
+                    disabled={subToggling}
+                    onClick={() =>
+                      handleQuickSubToggle(submittedData.email, !wantSubscribe)
+                    }
+                  >
+                    {wantSubscribe ? <FiBellOff /> : <FiBell />}
+                    <span>
+                      {subToggling
+                        ? "Updating..."
+                        : wantSubscribe
+                        ? "Unsubscribe from Updates"
+                        : "Subscribe to Updates"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
                     className="btn ghost contact-btn-reset"
                     onClick={handleReset}
                   >
@@ -404,6 +485,40 @@ function Contact() {
                 />
 
                 <TurnstileWidget onVerify={setTurnstileToken} />
+
+                {/* Subscribe / Unsubscribe Toggle */}
+                <div className="contact-sub-row">
+                  <div className="contact-sub-info">
+                    {wantSubscribe ? <FiBell /> : <FiBellOff />}
+                    <span>
+                      Email updates:{" "}
+                      <strong>{wantSubscribe ? "Subscribed" : "Unsubscribed"}</strong>
+                    </span>
+                  </div>
+                  <div className="contact-sub-actions">
+                    <button
+                      type="button"
+                      className={`contact-sub-pill ${wantSubscribe ? "active-sub" : ""}`}
+                      onClick={() => setWantSubscribe(true)}
+                    >
+                      <FiBell /> Subscribe
+                    </button>
+                    <button
+                      type="button"
+                      className={`contact-sub-pill ${!wantSubscribe ? "active-unsub" : ""}`}
+                      onClick={() => setWantSubscribe(false)}
+                    >
+                      <FiBellOff /> Unsubscribe
+                    </button>
+                  </div>
+                </div>
+
+                {subBanner && (
+                  <div className="contact-status-pill success" style={{ marginBottom: 10 }}>
+                    <FiCheckCircle />
+                    <span>{subBanner}</span>
+                  </div>
+                )}
 
                 {formNotice && (
                   <div className="contact-status-pill warning" style={{ marginBottom: 10 }}>

@@ -123,7 +123,6 @@ function ShadowProtocolGame() {
   const [leaderboard, setLeaderboard] = useState([]);
   const [authTab, setAuthTab] = useState("login");
   const [authMsg, setAuthMsg] = useState({ text: "", ok: false });
-  const [otpPreview, setOtpPreview] = useState("");
   const [form, setForm] = useState({ id: "", user: "", email: "", pw: "", otp: "" });
 
   const activeGame = GAMES.find((g) => g.id === activeId) || GAMES[0];
@@ -173,11 +172,28 @@ function ShadowProtocolGame() {
 
   const handleRequestOtp = async () => {
     try {
-      const target = authTab === "signup" ? form.email : form.id;
+      const target = authTab === "signup" ? form.email : form.email || form.id;
       const res = await webCloudApi("otp", { method: "POST", body: { purpose: authTab === "signup" ? "signup" : "reset", target } });
-      setOtpPreview(res.code);
-      setForm((f) => ({ ...f, otp: res.code }));
-      setAuthMsg({ text: `6-Digit Cloud OTP: ${res.code}`, ok: true });
+      setAuthMsg({
+        text: res.message || "6-digit OTP sent! Check your email inbox (or spam folder).",
+        ok: true,
+      });
+    } catch (err) {
+      setAuthMsg({ text: err.message, ok: false });
+    }
+  };
+
+  const handleCloudResetPassword = async (e) => {
+    e.preventDefault();
+    setAuthMsg({ text: "Updating password securely...", ok: true });
+    try {
+      const res = await webCloudApi("reset-password", {
+        method: "POST",
+        body: { identifier: form.email || form.id, otpCode: form.otp, newPassword: form.pw },
+      });
+      setForm((f) => ({ ...f, pw: "", otp: "" }));
+      setAuthTab("login");
+      setAuthMsg({ text: res.message || "Password updated! Sign in with your new password.", ok: true });
     } catch (err) {
       setAuthMsg({ text: err.message, ok: false });
     }
@@ -193,7 +209,6 @@ function ShadowProtocolGame() {
       });
       localStorage.setItem(CLOUD_TOKEN_KEY, res.token);
       setCloudUser(res.user);
-      setOtpPreview("");
       setAuthMsg({ text: "", ok: true });
       setReloadKey((k) => k + 1);
       refreshCloud();
@@ -349,15 +364,48 @@ function ShadowProtocolGame() {
           </div>
         </div>
 
-        <iframe
-          key={`${activeGame.id}-${reloadKey}`}
-          ref={iframeRef}
-          className="sp-iframe"
-          src={activeGame.src}
-          title={`${activeGame.title} — 3D GPU Game`}
-          allow="fullscreen; pointer-lock; autoplay"
-          allowFullScreen
-        />
+        <div
+          className="sp-direct-stage"
+          style={{
+            minHeight: 360,
+            padding: "44px 24px",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            textAlign: "center",
+            gap: 16,
+            background: `radial-gradient(circle at 50% 25%, ${activeGame.accent}24, #060914 70%)`,
+          }}
+        >
+          <div style={{ fontSize: "3.2rem", lineHeight: 1 }}>{activeGame.icon}</div>
+          <h2 style={{ margin: 0, fontSize: "clamp(1.5rem, 3vw, 2.2rem)" }}>{activeGame.title}</h2>
+          <p style={{ margin: 0, maxWidth: 580, opacity: 0.82, lineHeight: 1.6 }}>
+            {activeGame.tagline || activeGame.description || "Launch in dedicated full-screen WebGL GPU mode for maximum FPS and full pointer-lock mouse controls."}
+          </p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "center", marginTop: 8 }}>
+            <a
+              className="btn btn-dual"
+              href={activeGame.src}
+              style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "12px 24px" }}
+            >
+              <span>▶ Play {activeGame.title} Now</span>
+            </a>
+            <a
+              className="btn ghost"
+              href={activeGame.src}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ display: "inline-flex", alignItems: "center", gap: 8, padding: "12px 20px" }}
+            >
+              <FiExternalLink />
+              <span>Open in New Tab</span>
+            </a>
+          </div>
+          <small style={{ opacity: 0.65 }}>
+            Dedicated full-window launch — smooth 60–144 FPS with full keyboard &amp; mouse lock
+          </small>
+        </div>
       </div>
 
       {/* Cloud Account, Cross-Game Progression & Global Backend Leaderboard */}
@@ -426,28 +474,38 @@ function ShadowProtocolGame() {
           ) : (
             <div className="sp-cloud-auth">
               <div className="sp-cloud-tabs">
-                <button type="button" className={authTab === "login" ? "active" : ""} onClick={() => setAuthTab("login")}>🔑 Login</button>
-                <button type="button" className={authTab === "signup" ? "active" : ""} onClick={() => setAuthTab("signup")}>✨ Sign Up (OTP)</button>
+                <button type="button" className={authTab === "login" ? "active" : ""} onClick={() => { setAuthTab("login"); setAuthMsg({ text: "", ok: true }); }}>Login</button>
+                <button type="button" className={authTab === "signup" ? "active" : ""} onClick={() => { setAuthTab("signup"); setAuthMsg({ text: "", ok: true }); }}>Sign Up</button>
+                <button type="button" className={authTab === "reset" ? "active" : ""} onClick={() => { setAuthTab("reset"); setAuthMsg({ text: "", ok: true }); }}>Reset Password</button>
               </div>
               {authTab === "login" ? (
                 <form className="sp-cloud-form" onSubmit={handleCloudLogin}>
                   <input placeholder="Username or Email" value={form.id} onChange={(e) => setForm({ ...form, id: e.target.value })} required />
                   <input type="password" placeholder="Password" value={form.pw} onChange={(e) => setForm({ ...form, pw: e.target.value })} required />
-                  <button type="submit" className="btn btn-dual sp-sm-btn">☁️ Sign In &amp; Sync All 4 Games</button>
+                  <button type="submit" className="btn btn-dual sp-sm-btn">Sign In &amp; Sync</button>
                 </form>
-              ) : (
+              ) : authTab === "signup" ? (
                 <form className="sp-cloud-form" onSubmit={handleCloudSignup}>
                   <input placeholder="Username (3-20 chars)" value={form.user} onChange={(e) => setForm({ ...form, user: e.target.value })} required />
-                  <input type="email" placeholder="Email Address" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
+                  <input type="email" placeholder="Email Address (OTP sent to inbox)" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
                   <div className="sp-otp-line">
-                    <input placeholder="6-Digit OTP" value={form.otp} onChange={(e) => setForm({ ...form, otp: e.target.value })} maxLength={6} required />
-                    <button type="button" className="sp-cloud-mini-btn" onClick={handleRequestOtp}>Send OTP</button>
+                    <input placeholder="6-Digit Email OTP" value={form.otp} onChange={(e) => setForm({ ...form, otp: e.target.value })} maxLength={6} required />
+                    <button type="button" className="sp-cloud-mini-btn" onClick={handleRequestOtp}>Send to Email</button>
                   </div>
                   <input type="password" placeholder="Password (min 6 chars)" value={form.pw} onChange={(e) => setForm({ ...form, pw: e.target.value })} required />
-                  <button type="submit" className="btn btn-dual sp-sm-btn">✨ Create Cloud Account</button>
+                  <button type="submit" className="btn btn-dual sp-sm-btn">Create Account</button>
+                </form>
+              ) : (
+                <form className="sp-cloud-form" onSubmit={handleCloudResetPassword}>
+                  <input type="email" placeholder="Registered Email Address" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
+                  <div className="sp-otp-line">
+                    <input placeholder="6-Digit Reset OTP (from Email)" value={form.otp} onChange={(e) => setForm({ ...form, otp: e.target.value })} maxLength={6} required />
+                    <button type="button" className="sp-cloud-mini-btn" onClick={handleRequestOtp}>Email Code</button>
+                  </div>
+                  <input type="password" placeholder="New Password (min 6 chars)" value={form.pw} onChange={(e) => setForm({ ...form, pw: e.target.value })} required />
+                  <button type="submit" className="btn btn-dual sp-sm-btn">Reset Password</button>
                 </form>
               )}
-              {otpPreview && <div className="sp-cloud-msg ok">🔐 Cloud OTP Generated: <strong>{otpPreview}</strong></div>}
               {authMsg.text && <div className={`sp-cloud-msg ${authMsg.ok ? "ok" : "err"}`}>{authMsg.text}</div>}
             </div>
           )}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   FaGithub,
   FaDiscord,
@@ -7,10 +7,15 @@ import {
   FaInstagram,
   FaEnvelope,
 } from "react-icons/fa";
-import { FiCopy, FiCheck, FiShield } from "react-icons/fi";
+import { FiCopy, FiCheck, FiShield, FiBell, FiBellOff } from "react-icons/fi";
 
 import { ME, PAGES, SKILLS } from "../data";
 import VisitorCounter from "./VisitorCounter";
+import {
+  getMailSubscription,
+  updateEmailSubscription,
+} from "../utils/sendEmail";
+import { isValidEmail } from "../utils/security";
 
 const socialIcons = {
   github: FaGithub,
@@ -23,11 +28,52 @@ const socialIcons = {
 
 function Footer() {
   const [copied, setCopied] = useState(false);
+  const [subState, setSubState] = useState(() => getMailSubscription());
+  const [subEmail, setSubEmail] = useState(() => getMailSubscription().email || "");
+  const [subBusy, setSubBusy] = useState(false);
+  const [subFeedback, setSubFeedback] = useState("");
+
+  useEffect(() => {
+    const onSubChange = (e) => {
+      const rec = e?.detail || getMailSubscription();
+      setSubState(rec);
+      if (rec.email) setSubEmail(rec.email);
+    };
+    window.addEventListener("battamiz-mail-sub-change", onSubChange);
+    return () => window.removeEventListener("battamiz-mail-sub-change", onSubChange);
+  }, []);
 
   const handleCopyEmail = () => {
     navigator.clipboard.writeText("Saranshgupta14.sg@gmail.com");
     setCopied(true);
     setTimeout(() => setCopied(false), 2200);
+  };
+
+  const handleToggleSubscription = async (action) => {
+    const target = (subEmail || subState.email || "").trim();
+    if (!isValidEmail(target)) {
+      setSubFeedback("Enter a valid email address first.");
+      return;
+    }
+    setSubBusy(true);
+    setSubFeedback("");
+    try {
+      const res = await updateEmailSubscription({
+        email: target,
+        action,
+        source: "Website Footer",
+      });
+      setSubState(res.record);
+      setSubFeedback(
+        action === "subscribe"
+          ? "Subscribed to email updates!"
+          : "Unsubscribed from email updates."
+      );
+    } catch {
+      setSubFeedback("Could not update subscription right now.");
+    } finally {
+      setSubBusy(false);
+    }
   };
 
   return (
@@ -112,6 +158,56 @@ function Footer() {
             <li>Replies within a day</li>
             <li>India · IST</li>
           </ul>
+
+          <div className="footer-sub-box">
+            <input
+              type="email"
+              className="footer-sub-input"
+              placeholder="Your email for updates..."
+              value={subEmail}
+              onChange={(e) => setSubEmail(e.target.value)}
+              aria-label="Email address for subscribe or unsubscribe"
+            />
+            <div className="footer-sub-actions">
+              {subState.subscribed &&
+              subState.email &&
+              subState.email === subEmail.trim().toLowerCase() ? (
+                <button
+                  type="button"
+                  className="footer-sub-btn unsub"
+                  disabled={subBusy}
+                  onClick={() => handleToggleSubscription("unsubscribe")}
+                >
+                  <FiBellOff />
+                  <span>{subBusy ? "Updating..." : "Unsubscribe"}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="footer-sub-btn sub"
+                  disabled={subBusy}
+                  onClick={() => handleToggleSubscription("subscribe")}
+                >
+                  <FiBell />
+                  <span>{subBusy ? "Saving..." : "Subscribe"}</span>
+                </button>
+              )}
+              {(!subState.subscribed ||
+                subState.email !== subEmail.trim().toLowerCase()) && (
+                <button
+                  type="button"
+                  className="footer-sub-btn unsub ghost"
+                  disabled={subBusy}
+                  onClick={() => handleToggleSubscription("unsubscribe")}
+                  title="Unsubscribe this email from updates"
+                >
+                  <FiBellOff />
+                  <span>Unsubscribe</span>
+                </button>
+              )}
+            </div>
+            {subFeedback && <div className="footer-sub-note">{subFeedback}</div>}
+          </div>
 
           <a
             className="btn"

@@ -406,28 +406,83 @@ export async function onRequest(context) {
     return jsonResponse({ ok: true, leaderboard: list, battlePassRewards: BATTLE_PASS_REWARDS });
   }
 
-  // 3. REQUEST 6-DIGIT OTP (signup / reset)
+  // 3. REQUEST 6-DIGIT OTP (signup via Email/Phone · reset strictly via Email ONLY — NEVER returned on web!)
   if (action === "otp" && request.method === "POST") {
     try {
       const body = await request.json();
       const purpose = cleanStr(body.purpose || "signup", 20).toLowerCase();
-      const target = cleanStr(body.target || "", 120).toLowerCase();
-      if (!target) return jsonResponse({ ok: false, error: "Enter email or username first." }, 400);
+      const rawTarget = cleanStr(body.target || "", 120);
+      const target = rawTarget.toLowerCase();
+      if (!target) return jsonResponse({ ok: false, error: "Enter your email address first." }, 400);
+
+      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target);
+      const isPhone = /^\+[1-9]\d{7,14}$/.test(rawTarget.replace(/[\s()-]/g, ""));
+
+      let deliveryChannel = "email";
+      let deliveryTo = target;
+      let otpStoreKey = `game_otp:${purpose}:${target}`;
 
       if (purpose === "reset") {
+        // Password reset is strictly EMAIL-ONLY (never returns whether an account exists, never exposes OTP!)
         const uid = (await store.get(`game_idx_email:${target}`)) || (await store.get(`game_idx_user:${target}`));
-        if (!uid) return jsonResponse({ ok: false, error: "No cloud account found for that email/username." }, 404);
+        if (!uid) {
+          return jsonResponse({
+            ok: true,
+            purpose,
+            message: "If an account exists for that email, a 6-digit reset code has been sent to its registered email.",
+          });
+        }
+        const user = await store.get(`game_user:${uid}`);
+        if (!user?.email) {
+          return jsonResponse({
+            ok: true,
+            purpose,
+            message: "If an account exists for that email, a 6-digit reset code has been sent to its registered email.",
+          });
+        }
+        deliveryChannel = "email";
+        deliveryTo = user.email.toLowerCase();
+        otpStoreKey = `game_otp:reset:${deliveryTo}`;
+      } else {
+        if (!isEmail && !isPhone) {
+          return jsonResponse({ ok: false, error: "Enter a valid email address (or phone like +919876543210)." }, 400);
+        }
+        deliveryChannel = isPhone ? "sms" : "email";
+        deliveryTo = isPhone ? rawTarget.replace(/[\s()-]/g, "") : target;
+        otpStoreKey = `game_otp:signup:${deliveryTo}`;
+      }
+
+      // 45-second anti-spam cooldown per target
+      const existingOtp = await store.get(otpStoreKey);
+      if (existingOtp?.sentAt && Date.now() - existingOtp.sentAt < 45 * 1000) {
+        return jsonResponse({ ok: false, error: "Please wait 45 seconds before requesting another OTP." }, 429);
       }
 
       const code = generateOtp();
-      const expiresAt = Date.now() + OTP_TTL_MS;
-      await store.put(`game_otp:${purpose}:${target}`, { code, expiresAt, attempts: 0 }, { expirationTtl: 240 });
+      const salt = randomHex(8);
+      const codeHash = await sha256Hex(`${salt}:${code}`);
+      const expiresAt = Date.now() + 10 * 60 * 1000;
+
+      if (typeof env?.sendOtpDelivery !== "function") {
+        return jsonResponse({ ok: false, error: "Secure OTP delivery is not configured on this server." }, 503);
+      }
+
+      const sent = await env.sendOtpDelivery({ channel: deliveryChannel, to: deliveryTo, code, purpose });
+      if (!sent?.ok) {
+        return jsonResponse({ ok: false, error: sent?.error || "Could not send OTP right now." }, sent?.configured === false ? 503 : 502);
+      }
+
+      await store.put(otpStoreKey, { salt, codeHash, expiresAt, attempts: 0, sentAt: Date.now() }, { expirationTtl: 600 });
       return jsonResponse({
         ok: true,
         purpose,
-        target,
-        code, // Returned for instant in-app OTP toast (can also be hooked to SMTP/Resend later)
-        expiresAt,
+        channel: deliveryChannel,
+        message:
+          purpose === "reset"
+            ? "If an account exists, a 6-digit reset code was sent to its registered email."
+            : deliveryChannel === "sms"
+              ? "6-digit verification OTP sent to your phone via SMS."
+              : "6-digit verification OTP sent to your email inbox.",
       });
     } catch {
       return jsonResponse({ ok: false, error: "Invalid OTP request." }, 400);
@@ -447,12 +502,24 @@ export async function onRequest(context) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return jsonResponse({ ok: false, error: "Enter a valid email address." }, 400);
       if (password.length < 6) return jsonResponse({ ok: false, error: "Password must be at least 6 characters." }, 400);
 
-      // Verify 6-digit OTP on backend
+      // Verify hashed 6-digit OTP on backend (max 5 attempts)
       const otpKey = `game_otp:signup:${email}`;
       const otpEntry = await store.get(otpKey);
-      if (!otpEntry) return jsonResponse({ ok: false, error: "Click 'Send 6-Digit OTP' first." }, 400);
-      if (Date.now() > otpEntry.expiresAt) return jsonResponse({ ok: false, error: "OTP expired. Request a new code." }, 400);
-      if (otpEntry.code !== otpCode) return jsonResponse({ ok: false, error: "Invalid 6-digit OTP code." }, 400);
+      if (!otpEntry) return jsonResponse({ ok: false, error: "Click 'Send OTP to Email' first." }, 400);
+      if (Date.now() > otpEntry.expiresAt) {
+        await store.del(otpKey);
+        return jsonResponse({ ok: false, error: "OTP expired. Request a new code." }, 400);
+      }
+      if ((otpEntry.attempts || 0) >= 5) {
+        await store.del(otpKey);
+        return jsonResponse({ ok: false, error: "Too many wrong attempts. Request a new OTP." }, 429);
+      }
+      const candidateHash = await sha256Hex(`${otpEntry.salt}:${otpCode}`);
+      if (candidateHash !== otpEntry.codeHash) {
+        otpEntry.attempts = (otpEntry.attempts || 0) + 1;
+        await store.put(otpKey, otpEntry, { expirationTtl: 600 });
+        return jsonResponse({ ok: false, error: "Invalid 6-digit OTP code." }, 400);
+      }
 
       const existingEmail = await store.get(`game_idx_email:${email}`);
       if (existingEmail) return jsonResponse({ ok: false, error: "Email is already registered. Please log in." }, 409);
@@ -504,7 +571,7 @@ export async function onRequest(context) {
     }
   }
 
-  // 6. RESET / CHANGE PASSWORD WITH 6-DIGIT OTP
+  // 6. RESET / CHANGE PASSWORD WITH 6-DIGIT EMAIL OTP (STRICTLY EMAIL-ONLY)
   if (action === "reset-password" && request.method === "POST") {
     try {
       const body = await request.json();
@@ -514,16 +581,27 @@ export async function onRequest(context) {
 
       if (newPassword.length < 6) return jsonResponse({ ok: false, error: "New password must be at least 6 characters." }, 400);
 
-      const otpKey = `game_otp:reset:${identifier}`;
+      const uid = (await store.get(`game_idx_email:${identifier}`)) || (await store.get(`game_idx_user:${identifier}`));
+      if (!uid) return jsonResponse({ ok: false, error: "Invalid or expired 6-digit OTP code." }, 400);
+      const user = await store.get(`game_user:${uid}`);
+      if (!user?.email) return jsonResponse({ ok: false, error: "Invalid or expired 6-digit OTP code." }, 400);
+
+      const otpKey = `game_otp:reset:${user.email.toLowerCase()}`;
       const otpEntry = await store.get(otpKey);
-      if (!otpEntry || Date.now() > otpEntry.expiresAt || otpEntry.code !== otpCode) {
+      if (!otpEntry || Date.now() > otpEntry.expiresAt) {
+        if (otpEntry) await store.del(otpKey);
         return jsonResponse({ ok: false, error: "Invalid or expired 6-digit OTP code." }, 400);
       }
-
-      const uid = (await store.get(`game_idx_email:${identifier}`)) || (await store.get(`game_idx_user:${identifier}`));
-      if (!uid) return jsonResponse({ ok: false, error: "Account not found." }, 404);
-      const user = await store.get(`game_user:${uid}`);
-      if (!user) return jsonResponse({ ok: false, error: "Account not found." }, 404);
+      if ((otpEntry.attempts || 0) >= 5) {
+        await store.del(otpKey);
+        return jsonResponse({ ok: false, error: "Too many wrong attempts. Request a new email reset code." }, 429);
+      }
+      const candidateHash = await sha256Hex(`${otpEntry.salt}:${otpCode}`);
+      if (candidateHash !== otpEntry.codeHash) {
+        otpEntry.attempts = (otpEntry.attempts || 0) + 1;
+        await store.put(otpKey, otpEntry, { expirationTtl: 600 });
+        return jsonResponse({ ok: false, error: "Invalid or expired 6-digit OTP code." }, 400);
+      }
 
       user.salt = randomHex(10);
       user.passwordHash = await sha256Hex(`${user.salt}:${newPassword}`);
@@ -531,7 +609,7 @@ export async function onRequest(context) {
       await store.put(`game_user:${uid}`, user);
       await store.del(otpKey);
 
-      return jsonResponse({ ok: true, message: "Password updated on cloud backend!" });
+      return jsonResponse({ ok: true, message: "Password updated securely!" });
     } catch {
       return jsonResponse({ ok: false, error: "Password reset failed." }, 500);
     }

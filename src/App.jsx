@@ -14,6 +14,8 @@ import {
   FiCrosshair,
   FiArrowUp,
   FiImage,
+  FiMessageCircle,
+  FiChevronDown,
 } from "react-icons/fi";
 
 import { PAGES } from "./data";
@@ -26,6 +28,7 @@ import Stars from "./components/Stars";
 import Mascot from "./components/Mascot";
 import battamizLogo from "./assets/battamizdill-logo.png";
 
+const PulseChatHub = lazy(() => import("./components/PulseChatHub"));
 const HinataGallery = lazy(() => import("./components/HinataGallery"));
 const Bots = lazy(() => import("./components/Bots"));
 const GameStatsHub = lazy(() => import("./components/GameStatsHub"));
@@ -76,9 +79,29 @@ function App() {
   const [page, setPage] = useState(getPage);
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [showBackTop, setShowBackTop] = useState(false);
   const [gpuState, setGpuState] = useState(() => applyWebsiteGpuMode(getSavedGpuMode()));
+
+  const PRIMARY_NAV = ["home", "pulse", "hinata", "bots", "projects", "contact"];
+  const MORE_NAV = ["gamestats", "game", "resume", "about", "collaborate"];
+  const navLabel = (item) => {
+    const map = {
+      home: "Home",
+      pulse: "Pulse Chat",
+      hinata: "Hinata",
+      bots: "Bots",
+      projects: "Projects",
+      contact: "Contact",
+      gamestats: "GameStats",
+      game: "3D Game",
+      resume: "Resume",
+      about: "About",
+      collaborate: "Collaborate",
+    };
+    return map[item] || item[0].toUpperCase() + item.slice(1);
+  };
 
   const cycleGpuMode = () => {
     const order = ["auto", "max", "eco"];
@@ -110,6 +133,7 @@ function App() {
     const handleHashChange = () => {
       setPage(getPage());
       setMenuOpen(false);
+      setMoreOpen(false);
       window.scrollTo(0, 0);
     };
 
@@ -120,16 +144,17 @@ function App() {
     };
   }, []);
 
-  // Close menu on Escape key press
+  // Close menus on Escape key press
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === "Escape" && menuOpen) {
+      if (e.key === "Escape") {
         setMenuOpen(false);
+        setMoreOpen(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [menuOpen]);
+  }, []);
 
   // Lock background scroll when mobile menu is open
   useEffect(() => {
@@ -170,62 +195,92 @@ function App() {
         <a
           className="logo"
           href="#home"
-          onClick={() => setMenuOpen(false)}
+          onClick={() => {
+            setMenuOpen(false);
+            setMoreOpen(false);
+          }}
         >
-          <img src={battamizLogo} alt="BattamizDill" width={68} height={68} decoding="async" />
+          <img src={battamizLogo} alt="BattamizDill" width={44} height={44} decoding="async" />
           <div className="logo-text-wrapper">
             <span className="logo-main-text">BattamizDill</span>
-            <small className="logo-tag-badge">Hinata x Midnight 🌸⚡</small>
+            <small className="logo-tag-badge">Midnight Edition</small>
           </div>
         </a>
 
-        {/* Desktop Navigation Links */}
+        {/* Clean Desktop Navigation Links */}
         <div className="links desktop-nav">
-          {PAGES.map((item) => (
+          {PRIMARY_NAV.map((item) => (
             <a
               key={item}
               href={`#${item}`}
               className={item === page ? "on" : ""}
+              onClick={() => setMoreOpen(false)}
             >
-              {item === "gamestats" ? "GameStats" : item[0].toUpperCase() + item.slice(1)}
+              {navLabel(item)}
             </a>
           ))}
+
+          <div className={`nav-more-wrap ${moreOpen ? "open" : ""}`}>
+            <button
+              type="button"
+              className={`nav-more-btn ${MORE_NAV.includes(page) ? "on" : ""}`}
+              onClick={() => setMoreOpen((v) => !v)}
+              aria-expanded={moreOpen}
+            >
+              <span>More</span>
+              <FiChevronDown className="nav-more-chevron" />
+            </button>
+            {moreOpen && (
+              <div className="nav-more-menu" role="menu">
+                {MORE_NAV.map((item) => (
+                  <a
+                    key={item}
+                    href={`#${item}`}
+                    className={`nav-more-item ${item === page ? "on" : ""}`}
+                    onClick={() => setMoreOpen(false)}
+                  >
+                    {navLabel(item)}
+                  </a>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Desktop Search Bar */}
+        {/* Clean Desktop Tools */}
         <div className="nav-right-tools">
+          <label className="search desktop-search">
+            <FiSearch className="search-icon" aria-hidden="true" />
+
+            <input
+              type="search"
+              placeholder="Search..."
+              value={query}
+              onChange={(event) => search(event.target.value)}
+              aria-label="Search projects"
+            />
+
+            {query && (
+              <button
+                type="button"
+                className="search-clear"
+                onClick={clearSearch}
+                aria-label="Clear search"
+                title="Clear search"
+              >
+                <FiX aria-hidden="true" />
+              </button>
+            )}
+          </label>
+
           <button
             type="button"
             className={`gpu-pill tier-${gpuState.effectiveTier}`}
             onClick={cycleGpuMode}
-            title={`GPU Engine: ${gpuState.hw.gpuName} (${gpuState.hw.cpuCores} Cores${gpuState.hw.ramGb ? ` · ${gpuState.hw.ramGb}GB RAM` : ""}) — Click to switch Auto / Max GPU / Eco`}
+            title={`GPU Engine: ${gpuState.hw.gpuName} — Click to switch Auto / Max / Eco`}
           >
-            ⚡ GPU: {gpuState.mode === "auto" ? gpuState.effectiveTier.toUpperCase() : gpuState.mode.toUpperCase()}
+            ⚡ {gpuState.mode === "auto" ? gpuState.effectiveTier.toUpperCase() : gpuState.mode.toUpperCase()}
           </button>
-
-          <label className="search desktop-search">
-          <FiSearch className="search-icon" aria-hidden="true" />
-
-          <input
-            type="search"
-            placeholder="Search projects..."
-            value={query}
-            onChange={(event) => search(event.target.value)}
-            aria-label="Search projects"
-          />
-
-          {query && (
-            <button
-              type="button"
-              className="search-clear"
-              onClick={clearSearch}
-              aria-label="Clear search"
-              title="Clear search"
-            >
-              <FiX aria-hidden="true" />
-            </button>
-          )}
-        </label>
         </div>
 
         {/* Mobile Hamburger Toggle Button */}
@@ -301,6 +356,7 @@ function App() {
             {PAGES.map((item) => {
               const icons = {
                 home: FiHome,
+                pulse: FiMessageCircle,
                 hinata: FiImage,
                 bots: FiCpu,
                 gamestats: FiCrosshair,
@@ -324,7 +380,11 @@ function App() {
                     <Icon />
                   </span>
                   <span className="mobile-nav-title">
-                    {item === "gamestats" ? "GameStats Hub" : item[0].toUpperCase() + item.slice(1)}
+                    {item === "gamestats"
+                      ? "GameStats Hub"
+                      : item === "pulse"
+                        ? "Midnight Pulse Chat"
+                        : item[0].toUpperCase() + item.slice(1)}
                   </span>
                   {item === page && (
                     <span className="mobile-nav-badge">Current</span>
@@ -357,6 +417,7 @@ function App() {
           }
         >
           {page === "home" && <Home />}
+          {page === "pulse" && <PulseChatHub />}
           {page === "hinata" && <HinataGallery />}
           {page === "bots" && <Bots />}
           {page === "gamestats" && <GameStatsHub />}

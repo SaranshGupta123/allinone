@@ -29,10 +29,10 @@
   cursor: grabbing;
 }
 
-/* Anchored to Header (Top Navbar) */
+/* Anchored below Header (never overlaps top navbar or GPU/search tools) */
 .mascot-container.anchor-header {
-  top: 12px;
-  right: min(4vw, 36px);
+  top: 78px;
+  right: 18px;
 }
 
 /* Anchored to Footer (Safe from music player collision) */
