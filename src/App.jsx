@@ -28,6 +28,7 @@ import battamizLogo from "./assets/battamizdill-logo.png";
 
 const HinataGallery = lazy(() => import("./components/HinataGallery"));
 const Bots = lazy(() => import("./components/Bots"));
+const GameStatsHub = lazy(() => import("./components/GameStatsHub"));
 const ShadowProtocolGame = lazy(() => import("./components/ShadowProtocolGame"));
 const Projects = lazy(() => import("./components/Projects"));
 const Resume = lazy(() => import("./components/Resume"));
@@ -186,7 +187,7 @@ function App() {
               href={`#${item}`}
               className={item === page ? "on" : ""}
             >
-              {item[0].toUpperCase() + item.slice(1)}
+              {item === "gamestats" ? "GameStats" : item[0].toUpperCase() + item.slice(1)}
             </a>
           ))}
         </div>
@@ -302,6 +303,7 @@ function App() {
                 home: FiHome,
                 hinata: FiImage,
                 bots: FiCpu,
+                gamestats: FiCrosshair,
                 game: FiCrosshair,
                 projects: FiFolder,
                 resume: FiFileText,
@@ -322,7 +324,7 @@ function App() {
                     <Icon />
                   </span>
                   <span className="mobile-nav-title">
-                    {item[0].toUpperCase() + item.slice(1)}
+                    {item === "gamestats" ? "GameStats Hub" : item[0].toUpperCase() + item.slice(1)}
                   </span>
                   {item === page && (
                     <span className="mobile-nav-badge">Current</span>
@@ -357,6 +359,7 @@ function App() {
           {page === "home" && <Home />}
           {page === "hinata" && <HinataGallery />}
           {page === "bots" && <Bots />}
+          {page === "gamestats" && <GameStatsHub />}
           {page === "game" && <ShadowProtocolGame />}
           {page === "projects" && <Projects q={query} />}
           {page === "resume" && <Resume />}

@@ -23,7 +23,8 @@ export const BOTS = [
     modules: [
       { file: "antinuke.js", role: "Full Anti-Nuke shield + Dashboard API + 24-Module Suite Host + %botstatus Health Dashboard" },
       { file: "modules/suiteGuards.js", role: "Global Safe Async Listener Guard, BoundedMap TTL Memory Limiter & Null-Safe Message Editor" },
-      { file: "modules/gameStats.js", role: "Live Gaming Stats & Account Connector for Valorant, Genshin Impact, Minecraft, COD, Roblox, Steam, Clash Royale & Custom Games" },
+      { file: "modules/gameStats.js", role: "Cross-Platform GameStats Hub (Discord · VPS · Windows · Web API): Live Player Stats, Pro Coach/Aim/Config/Training, Budget Buyer (BP/Skins), 25-Store Price Compare/Drops, Watchlist & Live Free Games" },
+      { file: "modules/gameIntel.js", role: "Live Game Deals (CheapShark 25+ Stores), Epic/GamerPower/FreeToGame Freebies, eDPI Analyzer, Pro Coach & Smart Budget Engine" },
       { file: "modules/memes.js", role: "JS Meme Bot: Live SFW Memes, Interactive Meme Generator (24+ Templates), Avatar Captioner, Meme Battles, Favorites Vault & Auto-Meme Scheduler" },
       { file: "modules/truthOrDare.js", role: "Truth or Dare Bot: Truth, Dare, Would You Rather, Never Have I Ever, Paranoia (50/50 Coin Flip), Spin-the-Bottle Party Lobby & Custom Prompts" },
       { file: "modules/shipping.js", role: "Shipping & Marriage Bot: Compatibility Meter, Ship Names, Daily Boosts, Server Soulmate Finder, Discord Marriages, Love Points & Anime Reaction GIFs" },

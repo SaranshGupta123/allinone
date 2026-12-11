@@ -39,6 +39,9 @@ function Home() {
             <a className="btn ghost" href="#resume">
               4+ Yrs Experience &amp; Resume
             </a>
+            <a className="btn ghost btn-cyan" href="#gamestats">
+              🎯 GameStats, Coach &amp; Deals
+            </a>
             <a className="btn ghost" href="#bots">
               Discord Bots &amp; Panel
             </a>
