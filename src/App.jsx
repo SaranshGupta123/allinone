@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   FiSearch,
   FiX,
@@ -16,6 +16,7 @@ import {
   FiImage,
   FiMessageCircle,
   FiChevronDown,
+  FiCommand,
 } from "react-icons/fi";
 
 import { PAGES } from "./data";
@@ -23,6 +24,8 @@ import { verifyOAuthState } from "./utils/security";
 import { applyWebsiteGpuMode, getSavedGpuMode } from "./utils/gpuAccel";
 import Footer from "./components/Footer";
 import Home from "./components/Home";
+import Collaborate from "./components/Collaborate";
+import CommandPalette from "./components/CommandPalette";
 import Player from "./components/Player";
 import Stars from "./components/Stars";
 import Mascot from "./components/Mascot";
@@ -36,8 +39,14 @@ const ShadowProtocolGame = lazy(() => import("./components/ShadowProtocolGame"))
 const Projects = lazy(() => import("./components/Projects"));
 const Resume = lazy(() => import("./components/Resume"));
 const About = lazy(() => import("./components/About"));
-const Collaborate = lazy(() => import("./components/Collaborate"));
 const Contact = lazy(() => import("./components/Contact"));
+
+const REALM_LABELS = {
+  all: "All Trio Fusion · Blue · Ice · Purple · Red",
+  elsa: "Elsa Frost Aura ❄️",
+  hinata: "Hinata Midnight Crimson 🔴",
+  ino: "Ino Royal Purple 💜",
+};
 
 function App() {
   // Capture Discord OAuth2 Implicit Grant callback (#access_token=...) with CSRF state check
@@ -80,6 +89,39 @@ function App() {
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [cmdkOpen, setCmdkOpen] = useState(false);
+  const [toastMsg, setToastMsg] = useState("");
+  const [realm, setRealm] = useState(() => {
+    try {
+      const saved = localStorage.getItem("battamiz_trio_realm");
+      return saved && REALM_LABELS[saved] ? saved : "all";
+    } catch {
+      return "all";
+    }
+  });
+  const moreMenuRef = useRef(null);
+  const toastTimerRef = useRef(null);
+
+  const showToast = (msg) => {
+    setToastMsg(msg);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastMsg(""), 2600);
+  };
+
+  const selectRealm = (nextRealm) => {
+    const valid = REALM_LABELS[nextRealm] ? nextRealm : "all";
+    setRealm(valid);
+    try {
+      localStorage.setItem("battamiz_trio_realm", valid);
+    } catch {
+      // ignore storage restrictions
+    }
+    showToast(`Theme switched to ${REALM_LABELS[valid]}`);
+  };
+
+  useEffect(() => {
+    document.documentElement.dataset.realm = realm;
+  }, [realm]);
   const [scrollProgress, setScrollProgress] = useState(0);
   const [showBackTop, setShowBackTop] = useState(false);
   const [gpuState, setGpuState] = useState(() => applyWebsiteGpuMode(getSavedGpuMode()));
@@ -90,7 +132,7 @@ function App() {
     const map = {
       home: "Home",
       pulse: "Pulse Chat",
-      hinata: "Hinata",
+      hinata: "Trio Gallery",
       bots: "Bots",
       projects: "Projects",
       contact: "Contact",
@@ -144,17 +186,38 @@ function App() {
     };
   }, []);
 
-  // Close menus on Escape key press
+  // Close menus on Escape key press, Ctrl+K quick launcher, or clicking outside More dropdown
   useEffect(() => {
     const handleKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setMoreOpen(false);
+        setMenuOpen(false);
+        setCmdkOpen((v) => !v);
+        return;
+      }
       if (e.key === "Escape") {
         setMenuOpen(false);
+        setMoreOpen(false);
+        setCmdkOpen(false);
+      }
+    };
+    const handlePointerOutside = (e) => {
+      if (
+        moreOpen &&
+        moreMenuRef.current &&
+        !moreMenuRef.current.contains(e.target)
+      ) {
         setMoreOpen(false);
       }
     };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+    document.addEventListener("pointerdown", handlePointerOutside);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", handlePointerOutside);
+    };
+  }, [moreOpen]);
 
   // Lock background scroll when mobile menu is open
   useEffect(() => {
@@ -200,10 +263,10 @@ function App() {
             setMoreOpen(false);
           }}
         >
-          <img src={battamizLogo} alt="BattamizDill" width={44} height={44} decoding="async" />
+          <img src={battamizLogo} alt="Midnight × Ino × Hinata × Elsa" width={44} height={44} decoding="async" />
           <div className="logo-text-wrapper">
             <span className="logo-main-text">BattamizDill</span>
-            <small className="logo-tag-badge">Midnight Edition</small>
+            <small className="logo-tag-badge">Midnight × Ino × Hinata × Elsa ❄️</small>
           </div>
         </a>
 
@@ -220,7 +283,7 @@ function App() {
             </a>
           ))}
 
-          <div className={`nav-more-wrap ${moreOpen ? "open" : ""}`}>
+          <div ref={moreMenuRef} className={`nav-more-wrap ${moreOpen ? "open" : ""}`}>
             <button
               type="button"
               className={`nav-more-btn ${MORE_NAV.includes(page) ? "on" : ""}`}
@@ -275,6 +338,17 @@ function App() {
 
           <button
             type="button"
+            className="cmdk-trigger-btn"
+            onClick={() => setCmdkOpen(true)}
+            title="Quick Jump & Theme Switcher (Ctrl+K)"
+            aria-label="Open Quick Command Palette"
+          >
+            <FiCommand aria-hidden="true" />
+            <span>K</span>
+          </button>
+
+          <button
+            type="button"
             className={`gpu-pill tier-${gpuState.effectiveTier}`}
             onClick={cycleGpuMode}
             title={`GPU Engine: ${gpuState.hw.gpuName} — Click to switch Auto / Max / Eco`}
@@ -314,7 +388,7 @@ function App() {
               <img src={battamizLogo} alt="" className="mobile-menu-logo" />
               <div className="mobile-menu-title-wrap">
                 <span>BattamizDill</span>
-                <small className="mobile-menu-hinata-tag">Hinata x Midnight 🌸⚡</small>
+                <small className="mobile-menu-hinata-tag">Midnight × Ino × Hinata × Elsa ❄️</small>
               </div>
             </div>
             <button
@@ -380,11 +454,7 @@ function App() {
                     <Icon />
                   </span>
                   <span className="mobile-nav-title">
-                    {item === "gamestats"
-                      ? "GameStats Hub"
-                      : item === "pulse"
-                        ? "Midnight Pulse Chat"
-                        : item[0].toUpperCase() + item.slice(1)}
+                    {navLabel(item)}
                   </span>
                   {item === page && (
                     <span className="mobile-nav-badge">Current</span>
@@ -416,7 +486,9 @@ function App() {
             </div>
           }
         >
-          {page === "home" && <Home />}
+          {page === "home" && (
+            <Home realm={realm} onSelectRealm={selectRealm} onOpenCmdk={() => setCmdkOpen(true)} />
+          )}
           {page === "pulse" && <PulseChatHub />}
           {page === "hinata" && <HinataGallery />}
           {page === "bots" && <Bots />}
@@ -439,6 +511,19 @@ function App() {
       >
         <FiArrowUp aria-hidden="true" />
       </button>
+
+      <CommandPalette
+        open={cmdkOpen}
+        onClose={() => setCmdkOpen(false)}
+        onSelectRealm={selectRealm}
+        onNotify={showToast}
+      />
+
+      {toastMsg && (
+        <div className="site-toast" role="status" aria-live="polite">
+          {toastMsg}
+        </div>
+      )}
 
       <Footer />
     </>

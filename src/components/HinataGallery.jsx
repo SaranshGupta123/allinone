@@ -322,6 +322,23 @@ function HinataGallery() {
     [clearFilters, resetToDefaultHinata, searchMode],
   );
 
+  // Deep-link support: #hinata?q=Elsa or #hinata?q=Ino%20Yamanaka
+  useEffect(() => {
+    const syncFromHash = () => {
+      const rawHash = window.location.hash || "";
+      const qIdx = rawHash.indexOf("?");
+      if (qIdx === -1) return;
+      const params = new URLSearchParams(rawHash.slice(qIdx + 1));
+      const qParam = (params.get("q") || "").trim();
+      if (qParam) {
+        runCharacterSearch(qParam, "character");
+      }
+    };
+    syncFromHash();
+    window.addEventListener("hashchange", syncFromHash);
+    return () => window.removeEventListener("hashchange", syncFromHash);
+  }, [runCharacterSearch]);
+
   const handleModeTabClick = useCallback(
     (nextMode) => {
       if (nextMode === searchMode) return;
@@ -487,23 +504,23 @@ function HinataGallery() {
           <FiStar aria-hidden="true" />
           <span>
             {isDefaultHinata
-              ? "Hinata Hyuga × BattamizDill · Midnight 2K Archive"
-              : `${profile.name} × BattamizDill · Live Character Archive`}
+              ? "Midnight × Ino × Hinata × Elsa · 2K / 4K Visual Archive"
+              : `${profile.name} × Midnight Trio · Live Character Archive`}
           </span>
         </div>
         <h2 className="hinata-title">
           {isDefaultHinata
-            ? "Hinata Midnight & Character 2K Gallery"
+            ? "Midnight × Ino × Hinata × Elsa Gallery"
             : `${profile.name} · 2K Art & Dossier`}
         </h2>
         <p className="hinata-subtitle">
           {isDefaultHinata ? (
             <>
               Defaults to <strong>{HINATA_GALLERY.length}</strong> curated{" "}
-              <strong>2K / 4K</strong> Hinata Hyuga artworks — or type{" "}
-              <strong>any character name</strong> (like <em>Sakura</em>, <em>Naruto</em>,{" "}
-              <em>Itachi</em>, <em>Gojo</em>, <em>Nezuko</em>) to fetch live character
-              details and unlimited high-res images!
+              <strong>2K / 4K</strong> Hinata Hyuga artworks — click{" "}
+              <strong>Ino Yamanaka</strong> or <strong>Elsa</strong> below, or search{" "}
+              <strong>any character, anime, or wallpaper</strong> to fetch live details and
+              unlimited high-res images!
             </>
           ) : (
             <>

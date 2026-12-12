@@ -10,6 +10,7 @@ import {
 import { FiCopy, FiCheck, FiShield, FiBell, FiBellOff } from "react-icons/fi";
 
 import { ME, PAGES, SKILLS } from "../data";
+import battamizLogo from "../assets/battamizdill-logo.png";
 import VisitorCounter from "./VisitorCounter";
 import {
   getMailSubscription,
@@ -76,14 +77,40 @@ function Footer() {
     }
   };
 
+  const pageLabels = {
+    home: "Home",
+    pulse: "Pulse Chat",
+    hinata: "Trio Gallery",
+    bots: "Discord Bots",
+    gamestats: "GameStats",
+    game: "3D Game",
+    projects: "Projects",
+    resume: "Resume",
+    about: "About",
+    collaborate: "Collaborate",
+    contact: "Contact",
+  };
+
   return (
-    <footer>
+    <footer className="trio-footer">
       <div className="fgrid">
         <div>
-          <h4 style={{ color: "var(--red)", fontSize: 24 }}>{ME.name}</h4>
+          <div className="footer-brand-row">
+            <img
+              src={battamizLogo}
+              alt="Midnight × Ino × Hinata × Elsa Logo"
+              width={48}
+              height={48}
+              className="footer-brand-logo"
+            />
+            <div>
+              <h4 className="footer-brand-title">BattamizDill</h4>
+              <span className="footer-brand-sub">Midnight × Ino × Hinata × Elsa</span>
+            </div>
+          </div>
 
-          <p style={{ color: "var(--mute)" }}>
-            {ME.role}. Open for freelance and collabs.
+          <p style={{ color: "var(--mute)", marginTop: 10 }}>
+            {ME.name} — {ME.role}. Open for freelance, bots &amp; collaborations.
           </p>
 
           <div className="soc" style={{ marginTop: 16 }}>
@@ -114,7 +141,7 @@ function Footer() {
           <ul>
             {PAGES.map((page) => (
               <li key={page}>
-                <a href={`#${page}`}>{page[0].toUpperCase() + page.slice(1)}</a>
+                <a href={`#${page}`}>{pageLabels[page] || page[0].toUpperCase() + page.slice(1)}</a>
               </li>
             ))}
           </ul>
@@ -236,10 +263,10 @@ function Footer() {
 
       <div className="copy">
         <span>
-          © 2026 {ME.name}. Hinata x BattamizDill · Midnight Red &amp; Blue Edition.
+          © 2026 {ME.name} · BattamizDill — Midnight × Ino × Hinata × Elsa Edition.
         </span>
 
-        <span className="copy-subtext">Byakugan focus · 100% Battamiz energy 🌸💋</span>
+        <span className="copy-subtext">Midnight Blue · Frost Ice · Royal Purple · Crimson Red ❄️💜🔴🔵</span>
       </div>
     </footer>
   );
