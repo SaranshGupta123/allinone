@@ -89,6 +89,8 @@ function Footer() {
     about: "About",
     collaborate: "Collaborate",
     contact: "Contact",
+    manage: "Manage Console",
+    auth: "Login / Sign Up",
   };
 
   return (
@@ -139,7 +141,7 @@ function Footer() {
           <h4>Pages</h4>
 
           <ul>
-            {PAGES.map((page) => (
+            {PAGES.filter((page) => page !== "vault").map((page) => (
               <li key={page}>
                 <a href={`#${page}`}>{pageLabels[page] || page[0].toUpperCase() + page.slice(1)}</a>
               </li>

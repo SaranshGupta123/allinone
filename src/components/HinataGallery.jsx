@@ -193,7 +193,7 @@ function LightboxModal({ item, index, total, onClose, onPrev, onNext }) {
   );
 }
 
-function HinataGallery() {
+function HinataGallery({ customTitle }) {
   const [searchMode, setSearchMode] = useState("character"); // "character" | "anime" | "things" | "all"
   const [inputValue, setInputValue] = useState("");
   const [activeQuery, setActiveQuery] = useState("Hinata");
@@ -510,7 +510,7 @@ function HinataGallery() {
         </div>
         <h2 className="hinata-title">
           {isDefaultHinata
-            ? "Midnight × Ino × Hinata × Elsa Gallery"
+            ? (customTitle || "Midnight × Ino × Hinata × Elsa Gallery")
             : `${profile.name} · 2K Art & Dossier`}
         </h2>
         <p className="hinata-subtitle">

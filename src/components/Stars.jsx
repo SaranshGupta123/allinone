@@ -64,14 +64,14 @@ function Stars({ paused = false }) {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const gpuTier = document.documentElement.dataset.gpuTier || "medium";
 
-    // Try Hardware WebGL GPU Renderer first
+    // Low-VRAM WebGL GPU Renderer
     const gl = canvas.getContext("webgl", {
       alpha: true,
       antialias: false,
       depth: false,
       stencil: false,
       premultipliedAlpha: true,
-      powerPreference: "high-performance",
+      powerPreference: "low-power",
       preserveDrawingBuffer: false,
     });
 
@@ -85,7 +85,7 @@ function Stars({ paused = false }) {
         gl.linkProgram(prog);
         gl.useProgram(prog);
 
-        const count = gpuTier === "high" ? 130 : gpuTier === "low" ? 48 : 85;
+        const count = gpuTier === "high" ? 68 : gpuTier === "low" ? 28 : 46;
         const palette = [
           [1.0, 0.25, 0.42], // Crimson
           [0.0, 0.9, 1.0],   // Electric Cyan
@@ -137,10 +137,10 @@ function Stars({ paused = false }) {
         let rafId = 0;
         let resizeTimer = null;
         let lastFrame = 0;
-        const minInterval = gpuTier === "low" ? 33 : 16;
+        const minInterval = gpuTier === "low" ? 66 : 45;
 
         const resize = () => {
-          dpr = Math.min(window.devicePixelRatio || 1, gpuTier === "high" ? 1.5 : 1.0);
+          dpr = 1.0;
           const w = Math.max(1, Math.floor(window.innerWidth * dpr));
           const h = Math.max(1, Math.floor(window.innerHeight * dpr));
           canvas.width = w;
@@ -161,8 +161,12 @@ function Stars({ paused = false }) {
         };
 
         const render = (now) => {
+          if (document.hidden) {
+            rafId = 0;
+            return;
+          }
           rafId = requestAnimationFrame(render);
-          if (document.hidden || now - lastFrame < minInterval) return;
+          if (now - lastFrame < minInterval) return;
           lastFrame = now;
 
           mouse.x += (mouse.tx - mouse.x) * 0.08;
@@ -175,20 +179,34 @@ function Stars({ paused = false }) {
           gl.drawArrays(gl.POINTS, 0, count);
         };
 
+        const onVis = () => {
+          if (document.hidden) {
+            if (rafId) {
+              cancelAnimationFrame(rafId);
+              rafId = 0;
+            }
+          } else if (!rafId) {
+            rafId = requestAnimationFrame(render);
+          }
+        };
+
         resize();
         window.addEventListener("resize", onResize, { passive: true });
+        document.addEventListener("visibilitychange", onVis);
         if (!reduce) window.addEventListener("pointermove", onMove, { passive: true });
-        rafId = requestAnimationFrame(render);
+        if (!document.hidden) rafId = requestAnimationFrame(render);
 
         return () => {
-          cancelAnimationFrame(rafId);
+          if (rafId) cancelAnimationFrame(rafId);
           clearTimeout(resizeTimer);
           window.removeEventListener("resize", onResize);
+          document.removeEventListener("visibilitychange", onVis);
           window.removeEventListener("pointermove", onMove);
           gl.deleteBuffer(buf);
           gl.deleteProgram(prog);
           gl.deleteShader(vs);
           gl.deleteShader(fs);
+          gl.getExtension("WEBGL_lose_context")?.loseContext();
         };
       }
     }

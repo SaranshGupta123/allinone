@@ -10,7 +10,7 @@ const TRIO_CHARACTERS = [
     title: "Frost Ice Sovereign",
     accent: "ice",
     badge: "❄️ FROST ICE · #7DD3FC",
-    image: "/trio/elsa.jpg",
+    image: "/trio/elsa.jpg?v=9",
     quote: "Crystal-clear architecture, zero-lag performance, and ice-sharp UI precision.",
     traits: ["Frost Aura", "Ultra-Fast", "Crystal Clarity"],
     galleryHash: "#hinata?q=Elsa",
@@ -21,7 +21,7 @@ const TRIO_CHARACTERS = [
     title: "Midnight Crimson Core",
     accent: "crimson",
     badge: "🔴 MIDNIGHT BLUE & CRIMSON · #DC143C",
-    image: "/trio/hinata.jpg",
+    image: "/trio/hinata.jpg?v=9",
     quote: "Byakugan-level security, quiet strength, and relentless 24/7 bot & web reliability.",
     traits: ["Byakugan Shield", "Midnight Core", "24/7 Suite"],
     galleryHash: "#hinata?q=Hinata",
@@ -32,7 +32,7 @@ const TRIO_CHARACTERS = [
     title: "Royal Purple Tactician",
     accent: "purple",
     badge: "💜 ROYAL PURPLE · #A855F7",
-    image: "/trio/ino.jpg",
+    image: "/trio/ino.jpg?v=9",
     quote: "Real-time sync, sharp aesthetics, and effortless communication across every device.",
     traits: ["Royal Violet", "Real-Time Sync", "Sharp Design"],
     galleryHash: "#hinata?q=Ino%20Yamanaka",
@@ -77,27 +77,39 @@ const REALMS = [
   { id: "ino", label: "💜 Ino Violet" },
 ];
 
-function Home({ realm = "all", onSelectRealm, onOpenCmdk }) {
+function Home({ realm = "all", onSelectRealm, onOpenCmdk, siteConfig = {}, siteUser }) {
+  const heroEyebrow = siteConfig.heroEyebrow || "Midnight × Ino × Hinata × Elsa · Fast · Secure · Interactive";
+  const heroName = siteConfig.heroName || ME.name;
+  const heroHeadline = siteConfig.heroHeadline || "Midnight Blue, Frost Ice, Royal Purple & Crimson Craft.";
+  const heroBio = siteConfig.heroBio || ME.bio;
+  const showcaseTitle = siteConfig.showcaseTitle || "Unified Web, Pulse Chat & Discord Ecosystem";
+  const showcaseDesc =
+    siteConfig.showcaseDesc ||
+    "Built for speed, clarity, and security — featuring TLS 1.3 edge protection, OTP-verified identity auth, live character theme switching, and Ctrl+K instant navigation.";
+
   return (
     <>
       <section className="hero clean-hero">
         <div className="clean-hero-copy">
           <div className="clean-eyebrow">
             <span className="clean-dot" />
-            <span>Midnight × Ino × Hinata × Elsa · Fast · Secure · Interactive</span>
+            <span>{heroEyebrow}</span>
           </div>
 
           <h1>
-            Hi, I&apos;m {ME.name}
+            Hi, I&apos;m {heroName}
             <span className="hero-gradient-text">
-              Midnight Blue, Frost Ice, Royal Purple &amp; Crimson Craft.
+              {heroHeadline}
             </span>
           </h1>
 
-          <p className="clean-lead">{ME.bio}</p>
+          <p className="clean-lead">{heroBio}</p>
 
           <div className="hero-cta-group clean-cta-group">
-            <a className="btn btn-dual" href="#pulse">
+            <a className="btn btn-dual" href={siteUser ? "#manage" : "#auth"}>
+              {siteUser ? (siteUser.role === "owner" || siteUser.role === "manager" ? "Open Manage Console" : "My Verified Account") : "Login / OTP Sign Up"}
+            </a>
+            <a className="btn ghost" href="#pulse">
               Open Pulse Chat
             </a>
             <a className="btn ghost" href="#hinata">
@@ -249,7 +261,7 @@ function Home({ realm = "all", onSelectRealm, onOpenCmdk }) {
       <section className="trio-showcase-banner card" aria-label="Midnight Trio Edition Showcase">
         <div className="trio-showcase-img-wrap">
           <img
-            src="/midnight-trio-banner.jpg"
+            src="/midnight-trio-banner.jpg?v=9"
             alt="Midnight × Ino × Hinata × Elsa Official Edition Banner"
             width={1600}
             height={900}
@@ -260,11 +272,8 @@ function Home({ realm = "all", onSelectRealm, onOpenCmdk }) {
         <div className="trio-showcase-meta">
           <div>
             <span className="trio-pill">❄️ MIDNIGHT BLUE · FROST ICE · ROYAL PURPLE · CRIMSON RED</span>
-            <h2>Unified Web, Pulse Chat &amp; Discord Ecosystem</h2>
-            <p>
-              Built for speed, clarity, and security — featuring TLS 1.3 edge protection, zero-leak
-              email auth, live character theme switching, and <code>Ctrl+K</code> instant navigation.
-            </p>
+            <h2>{showcaseTitle}</h2>
+            <p>{showcaseDesc}</p>
           </div>
           <div className="trio-showcase-actions">
             <a className="btn btn-dual" href="#pulse">

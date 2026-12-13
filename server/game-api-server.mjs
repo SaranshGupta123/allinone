@@ -15,6 +15,7 @@ import { fileURLToPath } from "url";
 import nodemailer from "nodemailer";
 import { onRequest as handleGameApi } from "../functions/api/game/[action].js";
 import { handleWallpapersSearch } from "../functions/api/wallpapers.js";
+import { createSiteAuthHandler } from "./siteAuth.mjs";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -118,6 +119,7 @@ const DATA_DIR = path.join(ROOT_DIR, "data");
 const DB_FILE = path.join(DATA_DIR, "game-cloud-db.json");
 const PORT = Number(process.env.GAME_API_PORT || 3002);
 const HOST = process.env.GAME_API_HOST || "127.0.0.1";
+const handleSiteApi = createSiteAuthHandler({ rootDir: ROOT_DIR, sendOtpDelivery });
 
 // ============================================================================
 // ATOMIC FILE-BACKED KV STORE (Persistent across PM2 restarts & VPS reboots)
@@ -217,6 +219,13 @@ const server = http.createServer(async (req, res) => {
         "X-Content-Type-Options": "nosniff",
       });
       return res.end(JSON.stringify(payload));
+    }
+
+    // /api/site/* — Website Login, 2-Step OTP Signup, 3-Tier RBAC & Live Site Editor (single-file DB)
+    if (pathname.startsWith("/api/site/")) {
+      const hasBody = req.method !== "GET" && req.method !== "HEAD" && req.method !== "OPTIONS";
+      const bodyBuf = hasBody ? await readBody(req) : undefined;
+      return await handleSiteApi(req, res, pathname, bodyBuf);
     }
 
     // /api/game/:action

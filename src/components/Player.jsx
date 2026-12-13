@@ -1,45 +1,47 @@
 import { useEffect, useRef, useState } from "react";
 import { DEFAULT_VOL, SONGS, VIDEO_SRC } from "../data";
 
-const readFileAsDataUrl = (file) =>
-  new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.readAsDataURL(file);
-  });
-
 function Player({ paused = false }) {
   const [open, setOpen] = useState(false);
   const [songs, setSongs] = useState(SONGS);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [volume, setVolume] = useState(DEFAULT_VOL);
-  const [videoEnabled, setVideoEnabled] = useState(true);
+  const [videoEnabled, setVideoEnabled] = useState(false);
   const [customVideoSrc, setCustomVideoSrc] = useState(null);
   const audioRef = useRef(null);
+  const blobUrlsRef = useRef([]);
+
+  useEffect(() => {
+    return () => {
+      for (const u of blobUrlsRef.current) {
+        try {
+          URL.revokeObjectURL(u);
+        } catch { }
+      }
+      blobUrlsRef.current = [];
+    };
+  }, []);
 
   useEffect(() => {
     const video = document.getElementById("bgv");
     if (!video) return;
 
     const src = customVideoSrc || VIDEO_SRC;
-    if (paused) {
+    if (paused || !videoEnabled || !src) {
       video.pause();
       video.style.opacity = 0;
+      if (video.getAttribute("src")) {
+        video.removeAttribute("src");
+        video.load();
+      }
       return;
     }
 
-    if (videoEnabled && src) {
-      if (video.getAttribute("src") !== src) video.src = src;
-      video.muted = true;
-      video.style.opacity = 1;
-      video.play().catch(() => {});
-    } else {
-      video.pause();
-      video.style.opacity = 0;
-      video.removeAttribute("src");
-      video.load();
-    }
+    if (video.getAttribute("src") !== src) video.src = src;
+    video.muted = true;
+    video.style.opacity = 1;
+    video.play().catch(() => {});
 
     const onVis = () => {
       if (!videoEnabled || paused) return;
@@ -78,22 +80,25 @@ function Player({ paused = false }) {
     }
   };
 
-  const addSongs = async (event) => {
+  const addSongs = (event) => {
     const added = [];
     for (const file of event.target.files) {
+      const objUrl = URL.createObjectURL(file);
+      blobUrlsRef.current.push(objUrl);
       added.push({
         n: file.name.replace(/\.[^.]+$/, ""),
-        src: await readFileAsDataUrl(file),
+        src: objUrl,
       });
     }
     if (added.length) setSongs((current) => [...current, ...added]);
   };
 
-  const addVideo = async (event) => {
+  const addVideo = (event) => {
     const file = event.target.files[0];
     if (file) {
-      const url = await readFileAsDataUrl(file);
-      setCustomVideoSrc(url);
+      const objUrl = URL.createObjectURL(file);
+      blobUrlsRef.current.push(objUrl);
+      setCustomVideoSrc(objUrl);
       setVideoEnabled(true);
     }
   };

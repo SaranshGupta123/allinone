@@ -17,11 +17,15 @@ import {
   FiMessageCircle,
   FiChevronDown,
   FiCommand,
+  FiSliders,
+  FiLogIn,
+  FiFilm,
 } from "react-icons/fi";
 
-import { PAGES } from "./data";
+import { ME, PAGES } from "./data";
 import { verifyOAuthState } from "./utils/security";
 import { applyWebsiteGpuMode, getSavedGpuMode } from "./utils/gpuAccel";
+import { getSavedSiteToken, saveSiteToken, siteApi } from "./utils/siteAuthApi";
 import Footer from "./components/Footer";
 import Home from "./components/Home";
 import Collaborate from "./components/Collaborate";
@@ -40,6 +44,23 @@ const Projects = lazy(() => import("./components/Projects"));
 const Resume = lazy(() => import("./components/Resume"));
 const About = lazy(() => import("./components/About"));
 const Contact = lazy(() => import("./components/Contact"));
+const SiteAuthPage = lazy(() => import("./components/SiteAuthPage"));
+const SiteManagePage = lazy(() => import("./components/SiteManagePage"));
+const OwnerVaultPage = lazy(() => import("./components/OwnerVaultPage"));
+
+const DEFAULT_SITE_CFG = {
+  heroEyebrow: "Midnight × Ino × Hinata × Elsa · Fast · Secure · Interactive",
+  heroName: ME.name,
+  heroHeadline: "Midnight Blue, Frost Ice, Royal Purple & Crimson Craft.",
+  heroBio: ME.bio,
+  showcaseTitle: "Unified Web, Pulse Chat & Discord Ecosystem",
+  showcaseDesc:
+    "Built for speed, clarity, and security — featuring TLS 1.3 edge protection, OTP-verified identity auth, live character theme switching, and Ctrl+K instant navigation.",
+  noticeEnabled: false,
+  noticeText: "",
+  defaultRealm: "all",
+  featuredGalleryTitle: "Midnight × Ino × Hinata × Elsa Gallery",
+};
 
 const REALM_LABELS = {
   all: "All Trio Fusion · Blue · Ice · Purple · Red",
@@ -91,6 +112,8 @@ function App() {
   const [moreOpen, setMoreOpen] = useState(false);
   const [cmdkOpen, setCmdkOpen] = useState(false);
   const [toastMsg, setToastMsg] = useState("");
+  const [siteUser, setSiteUser] = useState(null);
+  const [siteConfig, setSiteConfig] = useState(DEFAULT_SITE_CFG);
   const [realm, setRealm] = useState(() => {
     try {
       const saved = localStorage.getItem("battamiz_trio_realm");
@@ -122,11 +145,62 @@ function App() {
   useEffect(() => {
     document.documentElement.dataset.realm = realm;
   }, [realm]);
+
+  // Load live public website config + restore signed-in user session on boot
+  useEffect(() => {
+    siteApi("config")
+      .then((res) => {
+        if (res?.config) {
+          setSiteConfig((prev) => ({ ...prev, ...res.config }));
+          if (!localStorage.getItem("battamiz_trio_realm") && res.config.defaultRealm) {
+            setRealm(res.config.defaultRealm);
+          }
+        }
+      })
+      .catch(() => {});
+
+    if (getSavedSiteToken()) {
+      siteApi("me")
+        .then((res) => {
+          if (res?.user) setSiteUser(res.user);
+          if (res?.config) setSiteConfig((prev) => ({ ...prev, ...res.config }));
+        })
+        .catch(() => {
+          saveSiteToken("");
+        });
+    }
+  }, []);
+
+  const handleSiteAuthSuccess = (res) => {
+    if (res?.token) saveSiteToken(res.token);
+    if (res?.user) {
+      setSiteUser(res.user);
+      const roleTag =
+        res.user.role === "owner" ? "👑 Owner" : res.user.role === "manager" ? "🛡️ Manager" : "👤 Visitor";
+      showToast(`Signed in as ${res.user.displayName || res.user.username} (${roleTag})`);
+      if (res.user.role === "owner" || res.user.role === "manager") {
+        window.location.hash = "manage";
+      } else {
+        window.location.hash = "home";
+      }
+    }
+    if (res?.config) setSiteConfig((prev) => ({ ...prev, ...res.config }));
+  };
+
+  const handleSiteLogout = () => {
+    saveSiteToken("");
+    setSiteUser(null);
+    showToast("Signed out safely");
+  };
+
   const [scrollProgress, setScrollProgress] = useState(0);
   const [showBackTop, setShowBackTop] = useState(false);
   const [gpuState, setGpuState] = useState(() => applyWebsiteGpuMode(getSavedGpuMode()));
 
-  const PRIMARY_NAV = ["home", "pulse", "hinata", "bots", "projects", "contact"];
+  const isOwnerUser = siteUser?.role === "owner";
+  const PRIMARY_NAV = isOwnerUser
+    ? ["home", "pulse", "hinata", "bots", "projects", "contact", "manage", "vault"]
+    : ["home", "pulse", "hinata", "bots", "projects", "contact", "manage"];
   const MORE_NAV = ["gamestats", "game", "resume", "about", "collaborate"];
   const navLabel = (item) => {
     const map = {
@@ -136,6 +210,9 @@ function App() {
       bots: "Bots",
       projects: "Projects",
       contact: "Contact",
+      manage: "Manage",
+      vault: "Watch Vault",
+      auth: siteUser ? `${siteUser.displayName || siteUser.username}` : "Login / Sign Up",
       gamestats: "GameStats",
       game: "3D Game",
       resume: "Resume",
@@ -347,6 +424,31 @@ function App() {
             <span>K</span>
           </button>
 
+          <a
+            href="#auth"
+            className={`nav-auth-pill ${page === "auth" ? "on" : ""} ${siteUser ? `role-${siteUser.role}` : ""}`}
+            title={
+              siteUser
+                ? `Signed in as ${siteUser.displayName || siteUser.username} (${siteUser.role})`
+                : "Login or Verify OTP Sign Up"
+            }
+          >
+            {siteUser ? (
+              <>
+                <span className="nav-auth-dot" />
+                <span>
+                  {siteUser.role === "owner" ? "👑" : siteUser.role === "manager" ? "🛡️" : "👤"}{" "}
+                  {(siteUser.displayName || siteUser.username).slice(0, 12)}
+                </span>
+              </>
+            ) : (
+              <>
+                <FiLogIn aria-hidden="true" />
+                <span>Login / Sign Up</span>
+              </>
+            )}
+          </a>
+
           <button
             type="button"
             className={`gpu-pill tier-${gpuState.effectiveTier}`}
@@ -427,7 +529,7 @@ function App() {
 
           {/* Mobile Navigation Links */}
           <div className="mobile-nav-links">
-            {PAGES.map((item) => {
+            {PAGES.filter((item) => item !== "vault" || isOwnerUser).map((item) => {
               const icons = {
                 home: FiHome,
                 pulse: FiMessageCircle,
@@ -440,6 +542,9 @@ function App() {
                 about: FiUser,
                 collaborate: FiBriefcase,
                 contact: FiSend,
+                manage: FiSliders,
+                vault: FiFilm,
+                auth: FiLogIn,
               };
               const Icon = icons[item] || FiHome;
 
@@ -479,6 +584,12 @@ function App() {
       </div>
 
       <main key={page} className="page-transition">
+        {siteConfig.noticeEnabled && siteConfig.noticeText && (
+          <div className="site-live-notice" role="status">
+            <span className="site-live-notice-badge">📢 NOTICE</span>
+            <span>{siteConfig.noticeText}</span>
+          </div>
+        )}
         <Suspense
           fallback={
             <div className="empty" style={{ marginTop: 24 }}>
@@ -487,10 +598,16 @@ function App() {
           }
         >
           {page === "home" && (
-            <Home realm={realm} onSelectRealm={selectRealm} onOpenCmdk={() => setCmdkOpen(true)} />
+            <Home
+              realm={realm}
+              onSelectRealm={selectRealm}
+              onOpenCmdk={() => setCmdkOpen(true)}
+              siteConfig={siteConfig}
+              siteUser={siteUser}
+            />
           )}
           {page === "pulse" && <PulseChatHub />}
-          {page === "hinata" && <HinataGallery />}
+          {page === "hinata" && <HinataGallery customTitle={siteConfig.featuredGalleryTitle} />}
           {page === "bots" && <Bots />}
           {page === "gamestats" && <GameStatsHub />}
           {page === "game" && <ShadowProtocolGame />}
@@ -499,6 +616,22 @@ function App() {
           {page === "about" && <About />}
           {page === "collaborate" && <Collaborate />}
           {page === "contact" && <Contact />}
+          {page === "auth" && (
+            <SiteAuthPage
+              user={siteUser}
+              onAuthSuccess={handleSiteAuthSuccess}
+              onLogout={handleSiteLogout}
+            />
+          )}
+          {page === "manage" && (
+            <SiteManagePage
+              user={siteUser}
+              siteConfig={siteConfig}
+              onConfigUpdated={(cfg) => setSiteConfig((prev) => ({ ...prev, ...cfg }))}
+              onNotify={showToast}
+            />
+          )}
+          {page === "vault" && <OwnerVaultPage user={siteUser} onNotify={showToast} />}
         </Suspense>
       </main>
 

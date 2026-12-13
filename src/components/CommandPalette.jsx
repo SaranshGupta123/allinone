@@ -15,10 +15,13 @@ import {
   FiHome,
   FiCopy,
   FiSliders,
+  FiLogIn,
 } from "react-icons/fi";
 
 const COMMAND_ITEMS = [
   { id: "nav-home", group: "Pages", label: "Home — Midnight Trio Hub", hint: "#home", icon: FiHome, action: { type: "nav", hash: "home" } },
+  { id: "nav-auth", group: "Pages", label: "Login / Verified OTP Sign Up", hint: "#auth", icon: FiLogIn, action: { type: "nav", hash: "auth" } },
+  { id: "nav-manage", group: "Pages", label: "Manage Website & User Access", hint: "#manage", icon: FiSliders, action: { type: "nav", hash: "manage" } },
   { id: "nav-pulse", group: "Pages", label: "Midnight Pulse Chat & Calls", hint: "#pulse", icon: FiMessageCircle, action: { type: "nav", hash: "pulse" } },
   { id: "nav-gallery", group: "Pages", label: "Trio 2K Gallery (Ino × Hinata × Elsa)", hint: "#hinata", icon: FiImage, action: { type: "nav", hash: "hinata" } },
   { id: "nav-bots", group: "Pages", label: "Discord Bot Suite & Dashboard", hint: "#bots", icon: FiCpu, action: { type: "nav", hash: "bots" } },

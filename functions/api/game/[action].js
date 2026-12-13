@@ -449,6 +449,13 @@ export async function onRequest(context) {
         }
         deliveryChannel = isPhone ? "sms" : "email";
         deliveryTo = isPhone ? rawTarget.replace(/[\s()-]/g, "") : target;
+        // Check if already registered BEFORE sending signup OTP
+        const existingTarget = isPhone
+          ? await store.get(`game_idx_phone:${deliveryTo}`)
+          : await store.get(`game_idx_email:${deliveryTo}`);
+        if (existingTarget) {
+          return jsonResponse({ ok: false, error: "That email or phone number is already registered. Please log in." }, 409);
+        }
         otpStoreKey = `game_otp:signup:${deliveryTo}`;
       }
 
@@ -489,52 +496,143 @@ export async function onRequest(context) {
     }
   }
 
-  // 4. REGISTER NEW CLOUD ACCOUNT
-  if (action === "register" && request.method === "POST") {
+  // 3B. VERIFY SIGNUP OTP FIRST -> ISSUES SINGLE-USE 15-MIN VERIFICATION TOKEN
+  if (action === "verify-otp" && request.method === "POST") {
     try {
       const body = await request.json();
-      const username = cleanStr(body.username, 20);
-      const email = cleanStr(body.email, 120).toLowerCase();
-      const password = String(body.password || "");
-      const otpCode = cleanStr(body.otpCode, 10);
+      const rawTarget = cleanStr(body.target || "", 120);
+      const otpCode = cleanStr(body.otpCode || "", 10);
+      const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawTarget.toLowerCase());
+      const cleanedPhone = rawTarget.replace(/[\s()-]/g, "");
+      const isPhone = /^\+[1-9]\d{7,14}$/.test(cleanedPhone);
 
-      if (username.length < 3) return jsonResponse({ ok: false, error: "Username must be 3–20 characters." }, 400);
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return jsonResponse({ ok: false, error: "Enter a valid email address." }, 400);
-      if (password.length < 6) return jsonResponse({ ok: false, error: "Password must be at least 6 characters." }, 400);
+      if (!isEmail && !isPhone) {
+        return jsonResponse({ ok: false, error: "Enter a valid email address or mobile number (+91...)." }, 400);
+      }
+      if (!/^\d{6}$/.test(otpCode)) {
+        return jsonResponse({ ok: false, error: "Enter the 6-digit OTP sent to your email or phone." }, 400);
+      }
 
-      // Verify hashed 6-digit OTP on backend (max 5 attempts)
-      const otpKey = `game_otp:signup:${email}`;
+      const channel = isPhone ? "sms" : "email";
+      const deliveryTo = isPhone ? cleanedPhone : rawTarget.toLowerCase();
+      const otpKey = `game_otp:signup:${deliveryTo}`;
       const otpEntry = await store.get(otpKey);
-      if (!otpEntry) return jsonResponse({ ok: false, error: "Click 'Send OTP to Email' first." }, 400);
+
+      if (!otpEntry) return jsonResponse({ ok: false, error: "No active OTP found. Click 'Send OTP' first." }, 400);
       if (Date.now() > otpEntry.expiresAt) {
         await store.del(otpKey);
-        return jsonResponse({ ok: false, error: "OTP expired. Request a new code." }, 400);
+        return jsonResponse({ ok: false, error: "OTP expired. Please request a new code." }, 400);
       }
       if ((otpEntry.attempts || 0) >= 5) {
         await store.del(otpKey);
         return jsonResponse({ ok: false, error: "Too many wrong attempts. Request a new OTP." }, 429);
       }
+
       const candidateHash = await sha256Hex(`${otpEntry.salt}:${otpCode}`);
       if (candidateHash !== otpEntry.codeHash) {
         otpEntry.attempts = (otpEntry.attempts || 0) + 1;
         await store.put(otpKey, otpEntry, { expirationTtl: 600 });
-        return jsonResponse({ ok: false, error: "Invalid 6-digit OTP code." }, 400);
+        return jsonResponse({ ok: false, error: "Invalid 6-digit OTP code. Please check and try again." }, 400);
       }
 
-      const existingEmail = await store.get(`game_idx_email:${email}`);
-      if (existingEmail) return jsonResponse({ ok: false, error: "Email is already registered. Please log in." }, 409);
+      // OTP verified! Delete OTP and issue a single-use 15-minute verification token
+      await store.del(otpKey);
+      const verifyToken = `vtok_${randomHex(20)}`;
+      await store.put(
+        `game_verified:${verifyToken}`,
+        { target: deliveryTo, channel, verifiedAt: Date.now(), expiresAt: Date.now() + 15 * 60 * 1000 },
+        { expirationTtl: 900 },
+      );
+
+      return jsonResponse({
+        ok: true,
+        verifyToken,
+        channel,
+        target: deliveryTo,
+        message: `${channel === "sms" ? "Mobile number" : "Email"} verified! Now choose your username and password to finish creating your account.`,
+      });
+    } catch {
+      return jsonResponse({ ok: false, error: "OTP verification failed." }, 400);
+    }
+  }
+
+  // 4. REGISTER NEW CLOUD ACCOUNT (STRICTLY REQUIRES VERIFIED EMAIL OR PHONE FIRST!)
+  if (action === "register" && request.method === "POST") {
+    try {
+      const body = await request.json();
+      const username = cleanStr(body.username, 20);
+      const rawTarget = cleanStr(body.target || body.email || "", 120);
+      const password = String(body.password || "");
+      const verifyToken = cleanStr(body.verifyToken || "", 120);
+      const otpCode = cleanStr(body.otpCode || "", 10);
+
+      if (username.length < 3) return jsonResponse({ ok: false, error: "Username must be 3–20 characters." }, 400);
+      if (password.length < 6) return jsonResponse({ ok: false, error: "Password must be at least 6 characters." }, 400);
+
+      let verifiedTarget = "";
+      let verifiedChannel = "email";
+
+      if (verifyToken) {
+        const vRec = await store.get(`game_verified:${verifyToken}`);
+        if (!vRec || Date.now() > vRec.expiresAt) {
+          return jsonResponse({ ok: false, error: "Verification expired. Please verify your email or phone via OTP again." }, 403);
+        }
+        verifiedTarget = vRec.target;
+        verifiedChannel = vRec.channel || "email";
+        await store.del(`game_verified:${verifyToken}`);
+      } else {
+        // Fallback direct OTP verification in same request (still strictly verified against hashed OTP)
+        const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawTarget.toLowerCase());
+        const cleanedPhone = rawTarget.replace(/[\s()-]/g, "");
+        const isPhone = /^\+[1-9]\d{7,14}$/.test(cleanedPhone);
+        if (!isEmail && !isPhone) {
+          return jsonResponse({ ok: false, error: "Verify your email or mobile number via OTP first." }, 403);
+        }
+        verifiedChannel = isPhone ? "sms" : "email";
+        verifiedTarget = isPhone ? cleanedPhone : rawTarget.toLowerCase();
+        const otpKey = `game_otp:signup:${verifiedTarget}`;
+        const otpEntry = await store.get(otpKey);
+        if (!otpEntry) return jsonResponse({ ok: false, error: "Verify your email or phone number with OTP first." }, 403);
+        if (Date.now() > otpEntry.expiresAt) {
+          await store.del(otpKey);
+          return jsonResponse({ ok: false, error: "OTP expired. Request a new code." }, 400);
+        }
+        if ((otpEntry.attempts || 0) >= 5) {
+          await store.del(otpKey);
+          return jsonResponse({ ok: false, error: "Too many wrong attempts. Request a new OTP." }, 429);
+        }
+        const candidateHash = await sha256Hex(`${otpEntry.salt}:${otpCode}`);
+        if (candidateHash !== otpEntry.codeHash) {
+          otpEntry.attempts = (otpEntry.attempts || 0) + 1;
+          await store.put(otpKey, otpEntry, { expirationTtl: 600 });
+          return jsonResponse({ ok: false, error: "Invalid 6-digit OTP code." }, 400);
+        }
+        await store.del(otpKey);
+      }
+
+      const idxKey = verifiedChannel === "sms" ? `game_idx_phone:${verifiedTarget}` : `game_idx_email:${verifiedTarget}`;
+      const existingTarget = await store.get(idxKey);
+      if (existingTarget) return jsonResponse({ ok: false, error: "That email or phone number is already registered. Please log in." }, 409);
       const existingUser = await store.get(`game_idx_user:${username.toLowerCase()}`);
       if (existingUser) return jsonResponse({ ok: false, error: "Username is already taken." }, 409);
 
       const uid = `usr_${Date.now().toString(36)}_${randomHex(4)}`;
       const salt = randomHex(10);
       const passwordHash = await sha256Hex(`${salt}:${password}`);
-      const profile = createDefaultCloudProfile(uid, username, email, passwordHash, salt);
+      const profile = createDefaultCloudProfile(
+        uid,
+        username,
+        verifiedChannel === "email" ? verifiedTarget : "",
+        passwordHash,
+        salt,
+      );
+      if (verifiedChannel === "sms") profile.phone = verifiedTarget;
+      profile.verified = true;
+      profile.verifiedVia = verifiedChannel;
 
       await store.put(`game_user:${uid}`, profile);
-      await store.put(`game_idx_email:${email}`, uid);
+      await store.put(idxKey, uid);
       await store.put(`game_idx_user:${username.toLowerCase()}`, uid);
-      await store.del(otpKey);
       await updateGlobalLeaderboard(store, profile);
 
       const token = await signToken({ uid, username, exp: Date.now() + TOKEN_TTL_MS }, secret);
@@ -548,11 +646,16 @@ export async function onRequest(context) {
   if (action === "login" && request.method === "POST") {
     try {
       const body = await request.json();
-      const identifier = cleanStr(body.identifier, 120).toLowerCase();
+      const rawId = cleanStr(body.identifier, 120);
+      const identifier = rawId.toLowerCase();
+      const cleanedPhone = rawId.replace(/[\s()-]/g, "");
       const password = String(body.password || "");
-      if (!identifier || !password) return jsonResponse({ ok: false, error: "Enter username/email and password." }, 400);
+      if (!identifier || !password) return jsonResponse({ ok: false, error: "Enter username/email/phone and password." }, 400);
 
-      const uid = (await store.get(`game_idx_email:${identifier}`)) || (await store.get(`game_idx_user:${identifier}`));
+      const uid =
+        (await store.get(`game_idx_email:${identifier}`)) ||
+        (await store.get(`game_idx_phone:${cleanedPhone}`)) ||
+        (await store.get(`game_idx_user:${identifier}`));
       if (!uid) return jsonResponse({ ok: false, error: "Account not found. Sign up first!" }, 404);
 
       const user = await store.get(`game_user:${uid}`);

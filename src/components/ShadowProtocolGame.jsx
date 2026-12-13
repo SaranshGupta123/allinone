@@ -123,6 +123,7 @@ function ShadowProtocolGame() {
   const [leaderboard, setLeaderboard] = useState([]);
   const [authTab, setAuthTab] = useState("login");
   const [authMsg, setAuthMsg] = useState({ text: "", ok: false });
+  const [verifiedSignup, setVerifiedSignup] = useState(null);
   const [form, setForm] = useState({ id: "", user: "", email: "", pw: "", otp: "" });
 
   const activeGame = GAMES.find((g) => g.id === activeId) || GAMES[0];
@@ -175,9 +176,25 @@ function ShadowProtocolGame() {
       const target = authTab === "signup" ? form.email : form.email || form.id;
       const res = await webCloudApi("otp", { method: "POST", body: { purpose: authTab === "signup" ? "signup" : "reset", target } });
       setAuthMsg({
-        text: res.message || "6-digit OTP sent! Check your email inbox (or spam folder).",
+        text: res.message || "6-digit OTP sent! Check your email inbox or phone SMS.",
         ok: true,
       });
+    } catch (err) {
+      setAuthMsg({ text: err.message, ok: false });
+    }
+  };
+
+  const handleVerifySignupOtp = async (e) => {
+    e.preventDefault();
+    setAuthMsg({ text: "Verifying 6-digit OTP...", ok: true });
+    try {
+      const res = await webCloudApi("verify-otp", {
+        method: "POST",
+        body: { target: form.email, otpCode: form.otp },
+      });
+      setVerifiedSignup({ verifyToken: res.verifyToken, target: res.target, channel: res.channel });
+      setForm((f) => ({ ...f, otp: "" }));
+      setAuthMsg({ text: res.message || "Verified! Now set your username and password.", ok: true });
     } catch (err) {
       setAuthMsg({ text: err.message, ok: false });
     }
@@ -201,14 +218,24 @@ function ShadowProtocolGame() {
 
   const handleCloudSignup = async (e) => {
     e.preventDefault();
-    setAuthMsg({ text: "Creating cloud account...", ok: true });
+    if (!verifiedSignup?.verifyToken) {
+      setAuthMsg({ text: "Please verify your email or phone number with OTP first.", ok: false });
+      return;
+    }
+    setAuthMsg({ text: "Creating verified cloud account...", ok: true });
     try {
       const res = await webCloudApi("register", {
         method: "POST",
-        body: { username: form.user, email: form.email, password: form.pw, otpCode: form.otp },
+        body: {
+          username: form.user,
+          target: verifiedSignup.target,
+          password: form.pw,
+          verifyToken: verifiedSignup.verifyToken,
+        },
       });
       localStorage.setItem(CLOUD_TOKEN_KEY, res.token);
       setCloudUser(res.user);
+      setVerifiedSignup(null);
       setAuthMsg({ text: "", ok: true });
       setReloadKey((k) => k + 1);
       refreshCloud();
@@ -480,21 +507,44 @@ function ShadowProtocolGame() {
               </div>
               {authTab === "login" ? (
                 <form className="sp-cloud-form" onSubmit={handleCloudLogin}>
-                  <input placeholder="Username or Email" value={form.id} onChange={(e) => setForm({ ...form, id: e.target.value })} required />
+                  <input placeholder="Username, Email or Phone" value={form.id} onChange={(e) => setForm({ ...form, id: e.target.value })} required />
                   <input type="password" placeholder="Password" value={form.pw} onChange={(e) => setForm({ ...form, pw: e.target.value })} required />
                   <button type="submit" className="btn btn-dual sp-sm-btn">Sign In &amp; Sync</button>
                 </form>
               ) : authTab === "signup" ? (
-                <form className="sp-cloud-form" onSubmit={handleCloudSignup}>
-                  <input placeholder="Username (3-20 chars)" value={form.user} onChange={(e) => setForm({ ...form, user: e.target.value })} required />
-                  <input type="email" placeholder="Email Address (OTP sent to inbox)" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
-                  <div className="sp-otp-line">
-                    <input placeholder="6-Digit Email OTP" value={form.otp} onChange={(e) => setForm({ ...form, otp: e.target.value })} maxLength={6} required />
-                    <button type="button" className="sp-cloud-mini-btn" onClick={handleRequestOtp}>Send to Email</button>
-                  </div>
-                  <input type="password" placeholder="Password (min 6 chars)" value={form.pw} onChange={(e) => setForm({ ...form, pw: e.target.value })} required />
-                  <button type="submit" className="btn btn-dual sp-sm-btn">Create Account</button>
-                </form>
+                !verifiedSignup ? (
+                  <form className="sp-cloud-form" onSubmit={handleVerifySignupOtp}>
+                    <small style={{ opacity: 0.8 }}>Step 1 of 2 — Verify your Email or Phone (+91...) via OTP first</small>
+                    <input
+                      type="text"
+                      placeholder="Email Address or Phone (+919876543210)"
+                      value={form.email}
+                      onChange={(e) => setForm({ ...form, email: e.target.value })}
+                      required
+                    />
+                    <div className="sp-otp-line">
+                      <input
+                        placeholder="6-Digit OTP"
+                        value={form.otp}
+                        onChange={(e) => setForm({ ...form, otp: e.target.value })}
+                        maxLength={6}
+                        required
+                      />
+                      <button type="button" className="sp-cloud-mini-btn" onClick={handleRequestOtp}>Send OTP</button>
+                    </div>
+                    <button type="submit" className="btn btn-dual sp-sm-btn">Verify OTP &amp; Continue →</button>
+                  </form>
+                ) : (
+                  <form className="sp-cloud-form" onSubmit={handleCloudSignup}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "6px 10px", borderRadius: 8, background: "rgba(34,197,94,0.14)", border: "1px solid rgba(34,197,94,0.4)", fontSize: "0.82rem", color: "#bbf7d0" }}>
+                      <span>✅ Verified: {verifiedSignup.target}</span>
+                      <button type="button" className="sp-cloud-mini-btn" onClick={() => setVerifiedSignup(null)}>Change</button>
+                    </div>
+                    <input placeholder="Choose Username (3-20 chars)" value={form.user} onChange={(e) => setForm({ ...form, user: e.target.value })} required />
+                    <input type="password" placeholder="Create Password (min 6 chars)" value={form.pw} onChange={(e) => setForm({ ...form, pw: e.target.value })} required />
+                    <button type="submit" className="btn btn-dual sp-sm-btn">Create Verified Account</button>
+                  </form>
+                )
               ) : (
                 <form className="sp-cloud-form" onSubmit={handleCloudResetPassword}>
                   <input type="email" placeholder="Registered Email Address" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
