@@ -15,11 +15,14 @@ import {
   FiLink,
   FiList,
   FiPlay,
+  FiFolder,
+  FiFolderPlus,
 } from "react-icons/fi";
 import { siteApi } from "../utils/siteAuthApi";
 
 const ALPHABET = ["All", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")];
 const SUGGESTED_TYPES = ["Anime", "Movies & Shows", "Music", "Gaming", "Documentary", "Tech & AI", "Clips"];
+const FOLDER_KINDS = ["Manga", "Video", "Anime", "Image", "Music", "Reading", "Mixed"];
 
 function extractDomain(url) {
   try {
@@ -52,13 +55,14 @@ function getPlayableMedia(item) {
   return null;
 }
 
-function makeEmptyRow() {
+function makeEmptyRow(defaultFolder = "") {
   return {
     key: `row_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`,
     url: "",
     name: "",
     title: "",
     category: "Anime",
+    folder: defaultFolder,
     description: "",
     image: "",
     videoUrl: "",
@@ -71,9 +75,24 @@ export default function OwnerVaultPage({ user, onNotify }) {
   const isOwner = user?.role === "owner";
 
   const [links, setLinks] = useState([]);
+  const [savedCategories, setSavedCategories] = useState(SUGGESTED_TYPES);
+  const [folders, setFolders] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [playingItem, setPlayingItem] = useState(null);
+  const [showCatManager, setShowCatManager] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [catSaving, setCatSaving] = useState(false);
+
+  // Folder State
+  const [selectedFolder, setSelectedFolder] = useState("ALL"); // ALL | UNFILED | <folderName>
+  const [showFolderForm, setShowFolderForm] = useState(false);
+  const [newFolderName, setNewFolderName] = useState("");
+  const [newFolderKind, setNewFolderKind] = useState("Manga");
+  const [folderSaving, setFolderSaving] = useState(false);
+  const [showAssignPanel, setShowAssignPanel] = useState(false);
+  const [assignTargetFolder, setAssignTargetFolder] = useState("");
+  const [assignSelectedIds, setAssignSelectedIds] = useState([]);
 
   // Dynamic filters: Type/Category, A-Z Letter, Sort Order, Search Query
   const [selectedType, setSelectedType] = useState("All");
@@ -92,6 +111,7 @@ export default function OwnerVaultPage({ user, onNotify }) {
     name: "",
     title: "",
     category: "Anime",
+    folder: "",
     description: "",
     image: "",
     videoUrl: "",
@@ -107,6 +127,12 @@ export default function OwnerVaultPage({ user, onNotify }) {
     try {
       const res = await siteApi("vault");
       setLinks(Array.isArray(res.links) ? res.links : []);
+      if (Array.isArray(res.categories)) {
+        setSavedCategories(res.categories);
+      }
+      if (Array.isArray(res.folders)) {
+        setFolders(res.folders);
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -127,12 +153,27 @@ export default function OwnerVaultPage({ user, onNotify }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [playingItem]);
 
-  const categories = useMemo(() => {
-    const set = new Set();
-    for (const item of links) {
-      if (item.category) set.add(item.category);
+  const allCategoryNames = useMemo(() => {
+    const map = new Map();
+    for (const c of [...savedCategories, ...links.map((x) => x.category)]) {
+      const clean = String(c || "").trim();
+      if (!clean) continue;
+      if (!map.has(clean.toLowerCase())) map.set(clean.toLowerCase(), clean);
     }
-    return ["All", "Playable Videos", "Favorites", ...Array.from(set).sort((a, b) => a.localeCompare(b))];
+    return Array.from(map.values()).sort((a, b) => a.localeCompare(b));
+  }, [savedCategories, links]);
+
+  const categories = useMemo(() => {
+    return ["All", "Playable Videos", "Favorites", ...allCategoryNames];
+  }, [allCategoryNames]);
+
+  const categoryCounts = useMemo(() => {
+    const counts = {};
+    for (const item of links) {
+      const key = String(item.category || "").toLowerCase();
+      if (key) counts[key] = (counts[key] || 0) + 1;
+    }
+    return counts;
   }, [links]);
 
   const availableLetters = useMemo(() => {
@@ -144,9 +185,27 @@ export default function OwnerVaultPage({ user, onNotify }) {
     return set;
   }, [links]);
 
+  const folderCounts = useMemo(() => {
+    const counts = { ALL: links.length, UNFILED: 0 };
+    for (const item of links) {
+      const fn = String(item.folder || "").trim();
+      if (!fn) counts.UNFILED += 1;
+      else counts[fn.toLowerCase()] = (counts[fn.toLowerCase()] || 0) + 1;
+    }
+    return counts;
+  }, [links]);
+
   const filteredLinks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     const list = links.filter((item) => {
+      if (selectedFolder === "UNFILED" && String(item.folder || "").trim()) return false;
+      if (
+        selectedFolder !== "ALL" &&
+        selectedFolder !== "UNFILED" &&
+        String(item.folder || "").trim().toLowerCase() !== selectedFolder.toLowerCase()
+      ) {
+        return false;
+      }
       if (selectedType === "Favorites" && !item.favorite) return false;
       if (selectedType === "Playable Videos" && !getPlayableMedia(item)) return false;
       if (
@@ -162,7 +221,7 @@ export default function OwnerVaultPage({ user, onNotify }) {
         if (first !== selectedLetter) return false;
       }
       if (q) {
-        const hay = `${item.name || ""} ${item.title} ${item.description} ${item.category} ${item.url}`.toLowerCase();
+        const hay = `${item.name || ""} ${item.title} ${item.description} ${item.category} ${item.folder || ""} ${item.url}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -240,13 +299,14 @@ export default function OwnerVaultPage({ user, onNotify }) {
       setError("Paste one or more lines first.");
       return;
     }
+    const activeFolder = selectedFolder !== "ALL" && selectedFolder !== "UNFILED" ? selectedFolder : "";
     const parsed = lines.slice(0, 50).map((line) => {
       const parts = line.split(/\s*\|\s*/);
-      if (parts.length === 1) return { ...makeEmptyRow(), url: parts[0] };
-      if (parts.length === 2) return { ...makeEmptyRow(), title: parts[0], url: parts[1] };
-      if (parts.length === 3) return { ...makeEmptyRow(), title: parts[0], url: parts[1], category: parts[2] || "Anime" };
+      if (parts.length === 1) return { ...makeEmptyRow(activeFolder), url: parts[0] };
+      if (parts.length === 2) return { ...makeEmptyRow(activeFolder), title: parts[0], url: parts[1] };
+      if (parts.length === 3) return { ...makeEmptyRow(activeFolder), title: parts[0], url: parts[1], category: parts[2] || "Anime" };
       return {
-        ...makeEmptyRow(),
+        ...makeEmptyRow(activeFolder),
         name: parts[0] || "",
         title: parts[1] || parts[0] || "",
         url: parts[2] || "",
@@ -263,8 +323,9 @@ export default function OwnerVaultPage({ user, onNotify }) {
   };
 
   const resetForm = () => {
+    const activeFolder = selectedFolder !== "ALL" && selectedFolder !== "UNFILED" ? selectedFolder : "";
     setEditingId(null);
-    setRows([makeEmptyRow(), makeEmptyRow()]);
+    setRows([makeEmptyRow(activeFolder), makeEmptyRow(activeFolder)]);
     setShowPasteBox(false);
     setPasteText("");
     setEditForm({
@@ -272,6 +333,7 @@ export default function OwnerVaultPage({ user, onNotify }) {
       name: "",
       title: "",
       category: "Anime",
+      folder: activeFolder,
       description: "",
       image: "",
       videoUrl: "",
@@ -298,6 +360,7 @@ export default function OwnerVaultPage({ user, onNotify }) {
             name: r.name.trim(),
             title: r.title.trim(),
             category: r.category.trim() || "Anime",
+            folder: (r.folder || "").trim(),
             description: r.description.trim(),
             image: r.image.trim(),
             videoUrl: r.videoUrl.trim(),
@@ -306,6 +369,8 @@ export default function OwnerVaultPage({ user, onNotify }) {
         },
       });
       setLinks(res.links || links);
+      if (Array.isArray(res.categories)) setSavedCategories(res.categories);
+      if (Array.isArray(res.folders)) setFolders(res.folders);
       const warn = res.errors?.length ? ` (${res.errors.length} skipped)` : "";
       onNotify?.(`Added ${res.addedCount} link(s) to Watch Vault!${warn}`);
       resetForm();
@@ -327,6 +392,7 @@ export default function OwnerVaultPage({ user, onNotify }) {
         body: editForm,
       });
       setLinks((prev) => prev.map((x) => (x.id === editingId ? res.link : x)));
+      if (Array.isArray(res.categories)) setSavedCategories(res.categories);
       onNotify?.(`Updated "${res.link.title}"`);
       resetForm();
     } catch (err) {
@@ -369,6 +435,7 @@ export default function OwnerVaultPage({ user, onNotify }) {
       name: item.name || "",
       title: item.title || "",
       category: item.category || "Anime",
+      folder: item.folder || "",
       description: item.description || "",
       image: item.image || "",
       videoUrl: item.videoUrl || "",
@@ -387,6 +454,155 @@ export default function OwnerVaultPage({ user, onNotify }) {
       setLinks((prev) => prev.map((x) => (x.id === item.id ? res.link : x)));
     } catch (err) {
       setError(err.message);
+    }
+  };
+
+  const handleAddCategory = async (e) => {
+    e.preventDefault();
+    const trimmed = newCategoryName.trim();
+    if (!trimmed) {
+      setError("Enter a category name to add.");
+      return;
+    }
+    setCatSaving(true);
+    setError("");
+    try {
+      const res = await siteApi("vault/categories", {
+        method: "POST",
+        body: { name: trimmed },
+      });
+      if (Array.isArray(res.categories)) setSavedCategories(res.categories);
+      const created = res.category || trimmed;
+      setNewCategoryName("");
+      setSelectedType(created);
+      onNotify?.(
+        res.alreadyExists
+          ? `Category "${created}" already exists — selected!`
+          : `Category "${created}" added to Watch Vault!`,
+      );
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setCatSaving(false);
+    }
+  };
+
+  const handleDeleteCategory = async (catName) => {
+    const count = categoryCounts[catName.toLowerCase()] || 0;
+    const msg = count
+      ? `Delete category "${catName}"? Its ${count} link(s) will remain in "Clips".`
+      : `Remove empty category "${catName}"?`;
+    if (!window.confirm(msg)) return;
+    try {
+      const res = await siteApi("vault/categories", {
+        method: "DELETE",
+        body: { name: catName, reassignTo: count ? "Clips" : "" },
+      });
+      if (Array.isArray(res.categories)) setSavedCategories(res.categories);
+      if (Array.isArray(res.links)) setLinks(res.links);
+      if (selectedType.toLowerCase() === catName.toLowerCase()) setSelectedType("All");
+      onNotify?.(`Removed category "${catName}"`);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleCreateFolder = async (e) => {
+    e.preventDefault();
+    const trimmed = newFolderName.trim();
+    if (!trimmed) {
+      setError("Enter a folder name (e.g. Manga Type or Video Type).");
+      return;
+    }
+    setFolderSaving(true);
+    setError("");
+    try {
+      const res = await siteApi("vault/folders", {
+        method: "POST",
+        body: { name: trimmed, kind: newFolderKind.trim() || "Mixed" },
+      });
+      if (Array.isArray(res.folders)) setFolders(res.folders);
+      const createdName = res.folder?.name || trimmed;
+      setNewFolderName("");
+      setSelectedFolder(createdName);
+      setAssignTargetFolder(createdName);
+      onNotify?.(
+        res.alreadyExists
+          ? `Folder "${createdName}" already exists — opened!`
+          : `Created folder "${createdName}" (${newFolderKind})!`,
+      );
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setFolderSaving(false);
+    }
+  };
+
+  const handleDeleteFolder = async (folderObj) => {
+    const count = folderCounts[folderObj.name.toLowerCase()] || 0;
+    const msg = count
+      ? `Delete folder "${folderObj.name}"? Its ${count} link(s) will NOT be deleted — they will become Unfiled and keep their categories.`
+      : `Delete empty folder "${folderObj.name}"?`;
+    if (!window.confirm(msg)) return;
+    try {
+      const res = await siteApi("vault/folders", {
+        method: "DELETE",
+        body: { id: folderObj.id },
+      });
+      if (Array.isArray(res.folders)) setFolders(res.folders);
+      if (Array.isArray(res.links)) setLinks(res.links);
+      if (selectedFolder.toLowerCase() === folderObj.name.toLowerCase()) setSelectedFolder("ALL");
+      onNotify?.(`Deleted folder "${folderObj.name}"`);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleMoveCardToFolder = async (item, folderName) => {
+    try {
+      const res = await siteApi(`vault/${item.id}`, {
+        method: "PATCH",
+        body: { folder: folderName },
+      });
+      setLinks((prev) => prev.map((x) => (x.id === item.id ? res.link : x)));
+      if (Array.isArray(res.folders)) setFolders(res.folders);
+      onNotify?.(
+        folderName
+          ? `Moved "${item.title}" to folder "${folderName}"`
+          : `Moved "${item.title}" out of folder (Unfiled)`,
+      );
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
+  const handleAssignBulkFolder = async (e) => {
+    e.preventDefault();
+    if (!assignSelectedIds.length) {
+      setError("Tick at least 1 link to put inside the folder.");
+      return;
+    }
+    setFolderSaving(true);
+    setError("");
+    try {
+      const res = await siteApi("vault/assign-folder", {
+        method: "POST",
+        body: { folder: assignTargetFolder, linkIds: assignSelectedIds },
+      });
+      if (Array.isArray(res.links)) setLinks(res.links);
+      if (Array.isArray(res.folders)) setFolders(res.folders);
+      onNotify?.(
+        assignTargetFolder
+          ? `Put ${res.moved} existing link(s) into "${assignTargetFolder}"!`
+          : `Unfiled ${res.moved} link(s)!`,
+      );
+      setAssignSelectedIds([]);
+      setShowAssignPanel(false);
+      if (assignTargetFolder) setSelectedFolder(assignTargetFolder);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setFolderSaving(false);
     }
   };
 
@@ -430,6 +646,12 @@ export default function OwnerVaultPage({ user, onNotify }) {
 
   return (
     <section className="vault-page">
+      <datalist id="vault-type-suggestions">
+        {allCategoryNames.map((t) => (
+          <option key={t} value={t} />
+        ))}
+      </datalist>
+
       <div className="card vault-header">
         <div>
           <span className="role-pill role-owner">👑 OWNER EXCLUSIVE · PRIVATE HUB</span>
@@ -447,14 +669,43 @@ export default function OwnerVaultPage({ user, onNotify }) {
             onClick={() => {
               if (showAdd && !editingId) resetForm();
               else {
+                const activeFolder = selectedFolder !== "ALL" && selectedFolder !== "UNFILED" ? selectedFolder : "";
                 setEditingId(null);
-                setRows([makeEmptyRow(), makeEmptyRow()]);
+                setRows([makeEmptyRow(activeFolder), makeEmptyRow(activeFolder)]);
                 setShowAdd(true);
               }
             }}
           >
             {showAdd && !editingId ? <FiX /> : <FiPlus />}
             <span>{showAdd && !editingId ? "Close Form" : "Add Multiple Links"}</span>
+          </button>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => setShowFolderForm((v) => !v)}
+          >
+            <FiFolderPlus />
+            <span>{showFolderForm ? "Close Folder Form" : "Add Folder"}</span>
+          </button>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => {
+              const active = selectedFolder !== "ALL" && selectedFolder !== "UNFILED" ? selectedFolder : folders[0]?.name || "";
+              setAssignTargetFolder(active);
+              setShowAssignPanel((v) => !v);
+            }}
+          >
+            <FiFolder />
+            <span>{showAssignPanel ? "Close Move" : "Put Links in Folder"}</span>
+          </button>
+          <button
+            type="button"
+            className="btn ghost"
+            onClick={() => setShowCatManager((v) => !v)}
+          >
+            <FiPlus />
+            <span>{showCatManager ? "Close Categories" : "Add Category"}</span>
           </button>
           <button type="button" className="btn ghost" onClick={loadLinks} disabled={loading}>
             <FiRefreshCw className={loading ? "hinata-spin" : ""} />
@@ -467,6 +718,211 @@ export default function OwnerVaultPage({ user, onNotify }) {
         <div className="site-auth-alert err" role="alert">
           <span>{error}</span>
         </div>
+      )}
+
+      {/* Folders Bar */}
+      <div className="card vault-folders-bar">
+        <div className="vault-folders-top">
+          <div className="vault-folders-heading">
+            <FiFolder />
+            <strong>Folders</strong>
+            <span>Organize existing links by type (e.g. Manga Type, Video Type) without changing their Categories</span>
+          </div>
+          <button type="button" className="mini-link-btn" onClick={() => setShowFolderForm((v) => !v)}>
+            {showFolderForm ? "Close" : "+ New Folder"}
+          </button>
+        </div>
+
+        <div className="vault-folders-list">
+          <button
+            type="button"
+            className={`vault-folder-pill ${selectedFolder === "ALL" ? "active" : ""}`}
+            onClick={() => setSelectedFolder("ALL")}
+          >
+            <span>📁 All Links</span>
+            <em>{folderCounts.ALL || 0}</em>
+          </button>
+          <button
+            type="button"
+            className={`vault-folder-pill ${selectedFolder === "UNFILED" ? "active" : ""}`}
+            onClick={() => setSelectedFolder("UNFILED")}
+          >
+            <span>📥 Unfiled</span>
+            <em>{folderCounts.UNFILED || 0}</em>
+          </button>
+
+          {folders.map((fld) => {
+            const count = folderCounts[fld.name.toLowerCase()] || 0;
+            const isActive = selectedFolder.toLowerCase() === fld.name.toLowerCase();
+            return (
+              <div key={fld.id} className={`vault-folder-chip ${isActive ? "active" : ""}`}>
+                <button
+                  type="button"
+                  className="vault-folder-chip-btn"
+                  onClick={() => setSelectedFolder(fld.name)}
+                >
+                  <FiFolder />
+                  <span>{fld.name}</span>
+                  {fld.kind && <small>{fld.kind}</small>}
+                  <em>{count}</em>
+                </button>
+                <button
+                  type="button"
+                  className="vault-folder-chip-del"
+                  onClick={() => handleDeleteFolder(fld)}
+                  title={`Delete folder ${fld.name}`}
+                  aria-label={`Delete folder ${fld.name}`}
+                >
+                  <FiX />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Add Folder Form */}
+      {showFolderForm && (
+        <form className="card vault-cat-card" onSubmit={handleCreateFolder}>
+          <div className="vault-add-head">
+            <h2>📁 Create New Watch Vault Folder</h2>
+            <button type="button" className="mini-link-btn" onClick={() => setShowFolderForm(false)}>
+              Close
+            </button>
+          </div>
+          <div className="vault-cat-add-row">
+            <input
+              type="text"
+              placeholder="Folder name (e.g. Manga Type, Video Type, Hentai Clips, Reading...)"
+              value={newFolderName}
+              onChange={(e) => setNewFolderName(e.target.value)}
+              maxLength={50}
+              required
+            />
+            <select
+              className="vault-folder-kind-select"
+              value={newFolderKind}
+              onChange={(e) => setNewFolderKind(e.target.value)}
+              aria-label="Folder content type"
+            >
+              {FOLDER_KINDS.map((k) => (
+                <option key={k} value={k}>
+                  Type: {k}
+                </option>
+              ))}
+            </select>
+            <button type="submit" className="btn btn-dual" disabled={folderSaving}>
+              <FiFolderPlus />
+              <span>{folderSaving ? "Creating..." : "Create Folder"}</span>
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Bulk Assign Existing Links Into Any Folder Without Editing Categories */}
+      {showAssignPanel && (
+        <form className="card vault-cat-card" onSubmit={handleAssignBulkFolder}>
+          <div className="vault-add-head">
+            <h2>📥 Put Existing Links into a Folder ({assignSelectedIds.length} selected)</h2>
+            <button type="button" className="mini-link-btn" onClick={() => setShowAssignPanel(false)}>
+              Close
+            </button>
+          </div>
+          <div className="vault-cat-add-row">
+            <select
+              className="vault-folder-kind-select"
+              value={assignTargetFolder}
+              onChange={(e) => setAssignTargetFolder(e.target.value)}
+              aria-label="Target folder"
+            >
+              <option value="">📥 Remove from Folder (Unfiled)</option>
+              {folders.map((fld) => (
+                <option key={fld.id} value={fld.name}>
+                  📁 {fld.name} ({fld.kind || "Mixed"})
+                </option>
+              ))}
+            </select>
+            <button type="submit" className="btn btn-dual" disabled={folderSaving || !assignSelectedIds.length}>
+              <FiCheck />
+              <span>{folderSaving ? "Moving..." : `Put ${assignSelectedIds.length} Link(s) in Folder`}</span>
+            </button>
+          </div>
+          <div className="vault-assign-checklist">
+            {links.map((item) => {
+              const checked = assignSelectedIds.includes(item.id);
+              return (
+                <label key={item.id} className={`vault-assign-item ${checked ? "checked" : ""}`}>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={(e) => {
+                      const on = e.target.checked;
+                      setAssignSelectedIds((prev) =>
+                        on ? [...prev, item.id] : prev.filter((id) => id !== item.id),
+                      );
+                    }}
+                  />
+                  <div className="vault-assign-meta">
+                    <strong>{item.title}</strong>
+                    <span>
+                      Category: {item.category} · Folder: {item.folder || "Unfiled"}
+                    </span>
+                  </div>
+                </label>
+              );
+            })}
+          </div>
+        </form>
+      )}
+
+      {showCatManager && (
+        <form className="card vault-cat-card" onSubmit={handleAddCategory}>
+          <div className="vault-add-head">
+            <h2>🏷️ Manage Watch Vault Categories</h2>
+            <button type="button" className="mini-link-btn" onClick={() => setShowCatManager(false)}>
+              Close
+            </button>
+          </div>
+          <div className="vault-cat-add-row">
+            <input
+              type="text"
+              placeholder="New category name (e.g. Kdrama, Action, Favorites 2, Podcasts...)"
+              value={newCategoryName}
+              onChange={(e) => setNewCategoryName(e.target.value)}
+              maxLength={40}
+            />
+            <button type="submit" className="btn btn-dual" disabled={catSaving}>
+              <FiPlus />
+              <span>{catSaving ? "Adding..." : "Add Category"}</span>
+            </button>
+          </div>
+          <div className="vault-cat-chips">
+            {allCategoryNames.map((cat) => {
+              const count = categoryCounts[cat.toLowerCase()] || 0;
+              return (
+                <span key={cat} className="vault-cat-chip">
+                  <button
+                    type="button"
+                    className="vault-cat-chip-label"
+                    onClick={() => setSelectedType(cat)}
+                    title={`Filter by ${cat}`}
+                  >
+                    {cat} <em>({count})</em>
+                  </button>
+                  <button
+                    type="button"
+                    className="vault-cat-chip-del"
+                    onClick={() => handleDeleteCategory(cat)}
+                    title={`Remove category ${cat}`}
+                    aria-label={`Remove category ${cat}`}
+                  >
+                    <FiX />
+                  </button>
+                </span>
+              );
+            })}
+          </div>
+        </form>
       )}
 
       {/* Single-Link Edit Form */}
@@ -533,6 +989,21 @@ export default function OwnerVaultPage({ user, onNotify }) {
                 maxLength={40}
                 required
               />
+            </label>
+
+            <label>
+              <span>Folder (optional)</span>
+              <select
+                value={editForm.folder || ""}
+                onChange={(e) => setEditForm({ ...editForm, folder: e.target.value })}
+              >
+                <option value="">📥 Unfiled (No Folder)</option>
+                {folders.map((fld) => (
+                  <option key={fld.id} value={fld.name}>
+                    📁 {fld.name} ({fld.kind})
+                  </option>
+                ))}
+              </select>
             </label>
 
             <label>
@@ -639,12 +1110,6 @@ export default function OwnerVaultPage({ user, onNotify }) {
             </div>
           )}
 
-          <datalist id="vault-type-suggestions">
-            {SUGGESTED_TYPES.map((t) => (
-              <option key={t} value={t} />
-            ))}
-          </datalist>
-
           <div className="vault-multi-rows">
             {rows.map((row, idx) => (
               <div key={row.key} className="vault-row-box">
@@ -710,6 +1175,18 @@ export default function OwnerVaultPage({ user, onNotify }) {
                     onChange={(e) => updateRow(idx, { category: e.target.value })}
                     maxLength={40}
                   />
+                  <select
+                    value={row.folder || ""}
+                    onChange={(e) => updateRow(idx, { folder: e.target.value })}
+                    aria-label="Row folder"
+                  >
+                    <option value="">📥 Unfiled (No Folder)</option>
+                    {folders.map((fld) => (
+                      <option key={fld.id} value={fld.name}>
+                        📁 {fld.name} ({fld.kind})
+                      </option>
+                    ))}
+                  </select>
                   <input
                     type="url"
                     placeholder="Preview Image URL (auto-fetched if empty)"
@@ -750,7 +1227,10 @@ export default function OwnerVaultPage({ user, onNotify }) {
             <button
               type="button"
               className="btn ghost"
-              onClick={() => setRows((prev) => (prev.length < 50 ? [...prev, makeEmptyRow()] : prev))}
+              onClick={() => {
+                const activeFolder = selectedFolder !== "ALL" && selectedFolder !== "UNFILED" ? selectedFolder : "";
+                setRows((prev) => (prev.length < 50 ? [...prev, makeEmptyRow(activeFolder)] : prev));
+              }}
             >
               <FiPlus />
               <span>Add Another Link Row ({rows.length}/50)</span>
@@ -794,16 +1274,34 @@ export default function OwnerVaultPage({ user, onNotify }) {
 
         <div className="vault-type-row">
           <span className="vault-filter-lbl">Watch Type:</span>
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              className={`vault-filter-pill ${selectedType === cat ? "active" : ""}`}
-              onClick={() => setSelectedType(cat)}
-            >
-              {cat === "Favorites" ? "⭐ Favorites" : cat === "Playable Videos" ? "🎥 Playable Videos" : cat}
-            </button>
-          ))}
+          {categories.map((cat) => {
+            const count =
+              cat === "All"
+                ? links.length
+                : cat === "Favorites"
+                  ? links.filter((x) => x.favorite).length
+                  : cat === "Playable Videos"
+                    ? links.filter((x) => Boolean(getPlayableMedia(x))).length
+                    : categoryCounts[cat.toLowerCase()] || 0;
+            return (
+              <button
+                key={cat}
+                type="button"
+                className={`vault-filter-pill ${selectedType === cat ? "active" : ""}`}
+                onClick={() => setSelectedType(cat)}
+              >
+                {cat === "Favorites" ? "⭐ Favorites" : cat === "Playable Videos" ? "🎥 Playable Videos" : cat}{" "}
+                <span className="vault-pill-count">{count}</span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            className="vault-filter-pill vault-add-cat-pill"
+            onClick={() => setShowCatManager((v) => !v)}
+          >
+            + Category
+          </button>
         </div>
 
         <div className="vault-az-row" role="group" aria-label="Filter links from A to Z">
@@ -825,11 +1323,17 @@ export default function OwnerVaultPage({ user, onNotify }) {
 
         <div className="vault-count-strip">
           Showing <strong>{filteredLinks.length}</strong> of <strong>{links.length}</strong> links
-          {(selectedType !== "All" || selectedLetter !== "All" || searchQuery) && (
+          {selectedFolder !== "ALL" && (
+            <span className="vault-active-folder-tag">
+              in <strong>{selectedFolder === "UNFILED" ? "Unfiled" : `📁 ${selectedFolder}`}</strong>
+            </span>
+          )}
+          {(selectedType !== "All" || selectedLetter !== "All" || selectedFolder !== "ALL" || searchQuery) && (
             <button
               type="button"
               className="mini-link-btn"
               onClick={() => {
+                setSelectedFolder("ALL");
                 setSelectedType("All");
                 setSelectedLetter("All");
                 setSearchQuery("");
@@ -902,6 +1406,24 @@ export default function OwnerVaultPage({ user, onNotify }) {
                   </div>
                   <h3>{item.title}</h3>
                   <p>{item.description || "Direct watch link saved in Owner Vault."}</p>
+
+                  <div className="vault-card-folder-row">
+                    <FiFolder />
+                    <select
+                      className="vault-card-folder-select"
+                      value={item.folder || ""}
+                      onChange={(e) => handleMoveCardToFolder(item, e.target.value)}
+                      title="Move link to another folder without changing category"
+                      aria-label={`Folder for ${item.title}`}
+                    >
+                      <option value="">📥 Unfiled (No Folder)</option>
+                      {folders.map((fld) => (
+                        <option key={fld.id} value={fld.name}>
+                          📁 {fld.name} ({fld.kind})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
                   <div className="vault-card-actions">
                     {media && (

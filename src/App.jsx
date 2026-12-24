@@ -20,12 +20,13 @@ import {
   FiSliders,
   FiLogIn,
   FiFilm,
+  FiInstagram,
 } from "react-icons/fi";
 
 import { ME, PAGES } from "./data";
 import { verifyOAuthState } from "./utils/security";
 import { applyWebsiteGpuMode, getSavedGpuMode } from "./utils/gpuAccel";
-import { getSavedSiteToken, saveSiteToken, siteApi } from "./utils/siteAuthApi";
+import { broadcastAuthSync, siteApi, subscribeAuthSync } from "./utils/siteAuthApi";
 import Footer from "./components/Footer";
 import Home from "./components/Home";
 import Collaborate from "./components/Collaborate";
@@ -47,6 +48,8 @@ const Contact = lazy(() => import("./components/Contact"));
 const SiteAuthPage = lazy(() => import("./components/SiteAuthPage"));
 const SiteManagePage = lazy(() => import("./components/SiteManagePage"));
 const OwnerVaultPage = lazy(() => import("./components/OwnerVaultPage"));
+const OwnerJobMailPage = lazy(() => import("./components/OwnerJobMailPage"));
+const InstagramHub = lazy(() => import("./components/InstagramHub"));
 
 const DEFAULT_SITE_CFG = {
   heroEyebrow: "Midnight × Ino × Hinata × Elsa · Fast · Secure · Interactive",
@@ -159,22 +162,35 @@ function App() {
       })
       .catch(() => {});
 
-    if (getSavedSiteToken()) {
-      siteApi("me")
-        .then((res) => {
-          if (res?.user) setSiteUser(res.user);
-          if (res?.config) setSiteConfig((prev) => ({ ...prev, ...res.config }));
-        })
-        .catch(() => {
-          saveSiteToken("");
-        });
-    }
+    siteApi("me")
+      .then((res) => {
+        if (res?.user) setSiteUser(res.user);
+        if (res?.config) setSiteConfig((prev) => ({ ...prev, ...res.config }));
+      })
+      .catch(() => {
+        setSiteUser(null);
+      });
+
+    return subscribeAuthSync((evType) => {
+      if (evType === "logout") {
+        setSiteUser(null);
+        if (["manage", "vault"].includes(window.location.hash.replace("#", "").toLowerCase())) {
+          window.location.hash = "home";
+        }
+      } else if (evType === "login") {
+        siteApi("me")
+          .then((res) => {
+            if (res?.user) setSiteUser(res.user);
+          })
+          .catch(() => {});
+      }
+    });
   }, []);
 
   const handleSiteAuthSuccess = (res) => {
-    if (res?.token) saveSiteToken(res.token);
     if (res?.user) {
       setSiteUser(res.user);
+      broadcastAuthSync("login");
       const roleTag =
         res.user.role === "owner" ? "👑 Owner" : res.user.role === "manager" ? "🛡️ Manager" : "👤 Visitor";
       showToast(`Signed in as ${res.user.displayName || res.user.username} (${roleTag})`);
@@ -187,9 +203,13 @@ function App() {
     if (res?.config) setSiteConfig((prev) => ({ ...prev, ...res.config }));
   };
 
-  const handleSiteLogout = () => {
-    saveSiteToken("");
+  const handleSiteLogout = async () => {
+    await siteApi("logout", { method: "POST" }).catch(() => {});
     setSiteUser(null);
+    broadcastAuthSync("logout");
+    if (["manage", "vault", "jobmail"].includes(window.location.hash.replace("#", "").toLowerCase())) {
+      window.location.hash = "home";
+    }
     showToast("Signed out safely");
   };
 
@@ -198,20 +218,30 @@ function App() {
   const [gpuState, setGpuState] = useState(() => applyWebsiteGpuMode(getSavedGpuMode()));
 
   const isOwnerUser = siteUser?.role === "owner";
-  const PRIMARY_NAV = isOwnerUser
-    ? ["home", "pulse", "hinata", "bots", "projects", "contact", "manage", "vault"]
-    : ["home", "pulse", "hinata", "bots", "projects", "contact", "manage"];
-  const MORE_NAV = ["gamestats", "game", "resume", "about", "collaborate"];
+  const canAccessManage = siteUser?.role === "owner" || siteUser?.role === "manager";
+  const PRIMARY_NAV = [
+    "home",
+    "pulse",
+    "hinata",
+    "bots",
+    "projects",
+    "contact",
+    ...(canAccessManage ? ["manage"] : []),
+    ...(isOwnerUser ? ["vault", "jobmail"] : []),
+  ];
+  const MORE_NAV = ["instagram", "gamestats", "game", "resume", "about", "collaborate"];
   const navLabel = (item) => {
     const map = {
       home: "Home",
       pulse: "Pulse Chat",
       hinata: "Trio Gallery",
+      instagram: "Instagram",
       bots: "Bots",
       projects: "Projects",
       contact: "Contact",
       manage: "Manage",
       vault: "Watch Vault",
+      jobmail: "Job Mailer",
       auth: siteUser ? `${siteUser.displayName || siteUser.username}` : "Login / Sign Up",
       gamestats: "GameStats",
       game: "3D Game",
@@ -529,11 +559,12 @@ function App() {
 
           {/* Mobile Navigation Links */}
           <div className="mobile-nav-links">
-            {PAGES.filter((item) => item !== "vault" || isOwnerUser).map((item) => {
+            {PAGES.filter((item) => (!["vault", "jobmail"].includes(item) || isOwnerUser) && (item !== "manage" || canAccessManage)).map((item) => {
               const icons = {
                 home: FiHome,
                 pulse: FiMessageCircle,
                 hinata: FiImage,
+                instagram: FiInstagram,
                 bots: FiCpu,
                 gamestats: FiCrosshair,
                 game: FiCrosshair,
@@ -544,6 +575,7 @@ function App() {
                 contact: FiSend,
                 manage: FiSliders,
                 vault: FiFilm,
+                jobmail: FiMail,
                 auth: FiLogIn,
               };
               const Icon = icons[item] || FiHome;
@@ -608,6 +640,7 @@ function App() {
           )}
           {page === "pulse" && <PulseChatHub />}
           {page === "hinata" && <HinataGallery customTitle={siteConfig.featuredGalleryTitle} />}
+          {page === "instagram" && <InstagramHub user={siteUser} onNotify={showToast} />}
           {page === "bots" && <Bots />}
           {page === "gamestats" && <GameStatsHub />}
           {page === "game" && <ShadowProtocolGame />}
@@ -632,6 +665,7 @@ function App() {
             />
           )}
           {page === "vault" && <OwnerVaultPage user={siteUser} onNotify={showToast} />}
+          {page === "jobmail" && <OwnerJobMailPage user={siteUser} onNotify={showToast} />}
         </Suspense>
       </main>
 

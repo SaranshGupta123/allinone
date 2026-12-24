@@ -1,30 +1,62 @@
-export const SITE_TOKEN_KEY = "battamiz_site_auth_token_v1";
+// Clean HttpOnly-cookie API client + cross-tab session sync.
+// Never stores raw session tokens in localStorage, sessionStorage, or URLs.
 
-export function getSavedSiteToken() {
+const LEGACY_TOKEN_KEY = "battamiz_site_auth_token_v1";
+const AUTH_SYNC_CHANNEL = "bd_site_auth_sync_v1";
+
+// Purge any legacy localStorage token so DevTools Inspect cannot leak session tokens
+try {
+  localStorage.removeItem(LEGACY_TOKEN_KEY);
+} catch {
+  // ignore
+}
+
+function getDeviceGuardHeader() {
   try {
-    return localStorage.getItem(SITE_TOKEN_KEY) || "";
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    const plat = navigator.platform || "";
+    const scr = `${window.screen?.width || 0}x${window.screen?.height || 0}`;
+    return `${plat}|${tz}|${scr}`.slice(0, 64);
   } catch {
-    return "";
+    return "web";
   }
 }
 
-export function saveSiteToken(token) {
+export function broadcastAuthSync(type) {
   try {
-    if (token) localStorage.setItem(SITE_TOKEN_KEY, token);
-    else localStorage.removeItem(SITE_TOKEN_KEY);
+    if (typeof BroadcastChannel !== "undefined") {
+      const bc = new BroadcastChannel(AUTH_SYNC_CHANNEL);
+      bc.postMessage({ type, ts: Date.now() });
+      bc.close();
+    }
   } catch {
-    // ignore storage errors
+    // ignore
+  }
+}
+
+export function subscribeAuthSync(onEvent) {
+  try {
+    if (typeof BroadcastChannel === "undefined") return () => {};
+    const bc = new BroadcastChannel(AUTH_SYNC_CHANNEL);
+    bc.onmessage = (ev) => {
+      if (ev?.data?.type) onEvent(ev.data.type);
+    };
+    return () => bc.close();
+  } catch {
+    return () => {};
   }
 }
 
 export async function siteApi(endpoint, opts = {}) {
-  const token = getSavedSiteToken();
-  const headers = { ...(opts.headers || {}) };
-  if (token) headers.Authorization = `Bearer ${token}`;
+  const headers = {
+    "X-Device-Guard": getDeviceGuardHeader(),
+    ...(opts.headers || {}),
+  };
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
 
   const res = await fetch(`/api/site/${endpoint}`, {
     method: opts.method || "GET",
+    credentials: "include",
     headers,
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
   });

@@ -221,11 +221,12 @@ const server = http.createServer(async (req, res) => {
       return res.end(JSON.stringify(payload));
     }
 
-    // /api/site/* — Website Login, 2-Step OTP Signup, 3-Tier RBAC & Live Site Editor (single-file DB)
-    if (pathname.startsWith("/api/site/")) {
+    // /api/site/* & /api/insta/* — Website Auth, RBAC, Watch Vault & Instagram Hub
+    if (pathname.startsWith("/api/site/") || pathname.startsWith("/api/insta/")) {
       const hasBody = req.method !== "GET" && req.method !== "HEAD" && req.method !== "OPTIONS";
-      const bodyBuf = hasBody ? await readBody(req) : undefined;
-      return await handleSiteApi(req, res, pathname, bodyBuf);
+      const maxBytes = pathname === "/api/site/job-outreach/job-pack" ? 8 * 1024 * 1024 : 1024 * 1024;
+      const bodyBuf = hasBody ? await readBody(req, maxBytes) : undefined;
+      return await handleSiteApi(req, res, pathname, bodyBuf, urlObj);
     }
 
     // /api/game/:action

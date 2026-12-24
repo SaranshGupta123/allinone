@@ -6581,7 +6581,8 @@ html[data-realm="ino"] .btn-dual {
     gap: 9px;
 }
 
-.vault-row-inputs input {
+.vault-row-inputs input,
+.vault-row-inputs select {
     width: 100%;
     padding: 9px 11px;
     border-radius: 9px;
@@ -6730,4 +6731,698 @@ html[data-realm="ino"] .btn-dual {
     font-size: 0.86rem;
     line-height: 1.5;
     color: rgba(203, 213, 225, 0.88);
+}
+
+
+.vault-cat-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px;
+}
+
+.vault-cat-add-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+.vault-cat-add-row input {
+    flex: 1 1 240px;
+    min-width: 200px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(125, 211, 252, 0.25);
+    background: rgba(6, 12, 32, 0.9);
+    color: #f8fafc;
+    font: inherit;
+}
+
+.vault-cat-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.vault-cat-chip {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    border: 1px solid rgba(125, 211, 252, 0.28);
+    background: rgba(15, 23, 54, 0.72);
+    overflow: hidden;
+}
+
+.vault-cat-chip-label {
+    background: transparent;
+    border: none;
+    color: #e2e8f0;
+    padding: 5px 10px 5px 12px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.vault-cat-chip-label em {
+    font-style: normal;
+    color: #7dd3fc;
+    font-weight: 500;
+}
+
+.vault-cat-chip-del {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    border: none;
+    border-left: 1px solid rgba(125, 211, 252, 0.16);
+    color: #fda4af;
+    padding: 5px 8px;
+    cursor: pointer;
+    font-size: 0.8rem;
+}
+
+.vault-cat-chip-del:hover {
+    background: rgba(244, 63, 94, 0.2);
+}
+
+.vault-pill-count {
+    opacity: 0.72;
+    font-size: 0.74rem;
+    margin-left: 2px;
+}
+
+.vault-add-cat-pill {
+    border-style: dashed !important;
+    border-color: rgba(125, 211, 252, 0.5) !important;
+    color: #7dd3fc !important;
+}
+
+
+.vault-folders-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 18px;
+}
+
+.vault-folders-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.vault-folders-heading {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: #e0f2fe;
+}
+
+.vault-folders-heading span {
+    font-size: 0.8rem;
+    color: #94a3b8;
+}
+
+.vault-folders-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.vault-folder-pill,
+.vault-folder-chip {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 12px;
+    border: 1px solid rgba(125, 211, 252, 0.25);
+    background: rgba(12, 20, 48, 0.78);
+    color: #e2e8f0;
+    transition: border-color 0.2s, background 0.2s, transform 0.15s;
+}
+
+.vault-folder-pill {
+    padding: 8px 13px;
+    gap: 8px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.vault-folder-pill.active,
+.vault-folder-chip.active {
+    border-color: rgba(56, 189, 248, 0.8);
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.32), rgba(168, 85, 247, 0.28));
+    color: #fff;
+}
+
+.vault-folder-pill em,
+.vault-folder-chip-btn em {
+    font-style: normal;
+    font-size: 0.75rem;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16);
+    color: #7dd3fc;
+}
+
+.vault-folder-chip-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 10px 8px 12px;
+    background: transparent;
+    border: none;
+    color: inherit;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.vault-folder-chip-btn small {
+    font-size: 0.7rem;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: rgba(168, 85, 247, 0.22);
+    color: #e9d5ff;
+}
+
+.vault-folder-chip-del {
+    background: transparent;
+    border: none;
+    border-left: 1px solid rgba(125, 211, 252, 0.16);
+    color: #fda4af;
+    padding: 8px 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+}
+
+.vault-folder-chip-del:hover {
+    background: rgba(244, 63, 94, 0.2);
+}
+
+.vault-folder-kind-select {
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(125, 211, 252, 0.25);
+    background: rgba(6, 12, 32, 0.92);
+    color: #f8fafc;
+    font: inherit;
+    font-size: 0.86rem;
+}
+
+.vault-assign-checklist {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 8px;
+    max-height: 280px;
+    overflow-y: auto;
+    padding-right: 4px;
+}
+
+.vault-assign-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 9px 11px;
+    border-radius: 10px;
+    border: 1px solid rgba(125, 211, 252, 0.18);
+    background: rgba(8, 15, 36, 0.85);
+    cursor: pointer;
+}
+
+.vault-assign-item.checked {
+    border-color: rgba(56, 189, 248, 0.7);
+    background: rgba(37, 99, 235, 0.18);
+}
+
+.vault-assign-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.vault-assign-meta strong {
+    font-size: 0.84rem;
+    color: #f8fafc;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.vault-assign-meta span {
+    font-size: 0.74rem;
+    color: #94a3b8;
+}
+
+.vault-card-folder-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #7dd3fc;
+    font-size: 0.8rem;
+}
+
+.vault-card-folder-select {
+    flex: 1;
+    min-width: 0;
+    padding: 5px 8px;
+    border-radius: 8px;
+    border: 1px solid rgba(125, 211, 252, 0.22);
+    background: rgba(8, 15, 38, 0.86);
+    color: #e2e8f0;
+    font: inherit;
+    font-size: 0.78rem;
+}
+
+.vault-active-folder-tag {
+    margin-left: 6px;
+    color: #7dd3fc;
+}
+
+
+.insta-page {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.insta-hero-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px;
+}
+
+.insta-hero-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.insta-hero-head h1 {
+    margin: 10px 0 6px;
+    font-size: clamp(1.35rem, 2.4vw, 1.85rem);
+}
+
+.insta-hero-head p {
+    margin: 0;
+    max-width: 680px;
+    color: #94a3b8;
+    font-size: 0.9rem;
+    line-height: 1.5;
+}
+
+.insta-hero-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.insta-lookup-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+.insta-admin-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+}
+
+.insta-admin-card {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    padding: 18px;
+}
+
+.insta-admin-card h2 {
+    margin: 0;
+    font-size: 1.05rem;
+}
+
+.insta-muted {
+    margin: 0;
+    font-size: 0.82rem;
+    color: #94a3b8;
+    line-height: 1.45;
+}
+
+.insta-admin-card input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(125, 211, 252, 0.24);
+    background: rgba(6, 12, 32, 0.9);
+    color: #f8fafc;
+    font: inherit;
+    font-size: 0.86rem;
+}
+
+.insta-admin-btns {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.insta-profile-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    padding: 20px;
+}
+
+.insta-profile-left {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex: 1;
+    min-width: 240px;
+}
+
+.insta-avatar {
+    width: 82px;
+    height: 82px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2.5px solid #f472b6;
+    flex-shrink: 0;
+}
+
+.insta-avatar.placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    background: rgba(30, 41, 59, 0.8);
+    color: #f472b6;
+}
+
+.insta-username-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.insta-username-row h2 {
+    margin: 0;
+    font-size: 1.2rem;
+    color: #f8fafc;
+}
+
+.insta-fullname {
+    font-size: 0.88rem;
+    color: #7dd3fc;
+    font-weight: 600;
+}
+
+.insta-bio {
+    margin: 6px 0 8px;
+    font-size: 0.86rem;
+    color: #cbd5e1;
+    white-space: pre-line;
+}
+
+.insta-stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 0.84rem;
+    color: #94a3b8;
+}
+
+.insta-stats-row strong {
+    color: #f8fafc;
+}
+
+.insta-tabs-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.insta-media-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+    gap: 16px;
+}
+
+.insta-media-card {
+    overflow: hidden;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.18s, border-color 0.2s;
+}
+
+.insta-media-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(244, 114, 182, 0.55);
+}
+
+.insta-media-thumb {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    background: #030715;
+    overflow: hidden;
+}
+
+.insta-media-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
+
+.insta-media-body {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.insta-media-body p {
+    margin: 0;
+    font-size: 0.82rem;
+    color: #cbd5e1;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.insta-media-meta {
+    display: flex;
+    gap: 14px;
+    font-size: 0.78rem;
+    color: #94a3b8;
+}
+
+.insta-media-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.insta-embeds-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+}
+
+.insta-embed-card {
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.insta-embed-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.insta-embed-head strong {
+    display: block;
+    font-size: 0.92rem;
+    color: #f8fafc;
+}
+
+.insta-embed-head span {
+    font-size: 0.76rem;
+    color: #7dd3fc;
+}
+
+.insta-embed-head-btns {
+    display: flex;
+    gap: 6px;
+}
+
+.insta-embed-card iframe {
+    width: 100%;
+    height: 460px;
+    border: none;
+    border-radius: 12px;
+    background: #fff;
+}
+
+
+.jobmail-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.jobmail-profile-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    padding: 14px 18px;
+    font-size: 0.86rem;
+    color: #cbd5e1;
+}
+
+.jobmail-profile-strip span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.jobmail-scan-card,
+.jobmail-draft-card,
+.jobmail-logs-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px;
+}
+
+.jobmail-scan-card h2,
+.jobmail-logs-card h2 {
+    margin: 0;
+    font-size: 1.04rem;
+}
+
+.jobmail-scan-card textarea,
+.jobmail-draft-card textarea,
+.jobmail-scan-bar input,
+.jobmail-draft-fields input,
+.jobmail-draft-fields select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(125, 211, 252, 0.25);
+    background: rgba(6, 12, 32, 0.92);
+    color: #f8fafc;
+    font: inherit;
+    font-size: 0.88rem;
+}
+
+.jobmail-scan-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+}
+
+.jobmail-scan-bar input {
+    flex: 1 1 240px;
+}
+
+.jobmail-draft-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.jobmail-draft-head h3 {
+    margin: 0;
+    font-size: 1.06rem;
+}
+
+.jobmail-sub {
+    font-size: 0.8rem;
+    color: #94a3b8;
+}
+
+.jobmail-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.jobmail-draft-fields {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(260px, 2fr);
+    gap: 10px;
+}
+
+@media (max-width: 720px) {
+    .jobmail-draft-fields {
+        grid-template-columns: 1fr;
+    }
+}
+
+.jobmail-logs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 280px;
+    overflow-y: auto;
+}
+
+.jobmail-log-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: rgba(8, 15, 38, 0.82);
+    border: 1px solid rgba(125, 211, 252, 0.14);
+    font-size: 0.82rem;
+}
+
+.jobmail-log-subj {
+    color: #94a3b8;
+    font-size: 0.78rem;
+    margin-top: 2px;
+}
+
+.jobmail-dropzone {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1.5px dashed rgba(125, 211, 252, 0.32);
+    background: rgba(8, 15, 38, 0.6);
+    transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.jobmail-dropzone.active {
+    border-color: #38bdf8;
+    background: rgba(14, 165, 233, 0.14);
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.22);
 }

@@ -40,6 +40,7 @@ export default function SiteAuthPage({ user, onAuthSuccess, onLogout }) {
   const [displayName, setDisplayName] = useState("");
   const [loginId, setLoginId] = useState("");
   const [password, setPassword] = useState("");
+  const [loginChallenge, setLoginChallenge] = useState(null); // { challengeToken, channel, maskedTarget }
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState({ text: "", ok: true });
 
@@ -49,6 +50,7 @@ export default function SiteAuthPage({ user, onAuthSuccess, onLogout }) {
     setTab(next);
     setPassword("");
     setOtp("");
+    setLoginChallenge(null);
     if (next !== "signup") setVerifiedSignup(null);
     clearFeedback();
   };
@@ -139,7 +141,60 @@ export default function SiteAuthPage({ user, onAuthSuccess, onLogout }) {
         body: { identifier: loginId.trim(), password },
       });
       setPassword("");
+      if (res.requiresOtp && res.challengeToken) {
+        setOtp("");
+        setLoginChallenge({
+          challengeToken: res.challengeToken,
+          channel: res.channel,
+          maskedTarget: res.maskedTarget,
+        });
+        setStatus({
+          text: res.message || `Password verified! Enter the 6-digit OTP sent to ${res.maskedTarget}.`,
+          ok: true,
+        });
+      } else {
+        onAuthSuccess(res);
+      }
+    } catch (err) {
+      setStatus({ text: err.message, ok: false });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleVerifyLoginOtp = async (e) => {
+    e.preventDefault();
+    if (!loginChallenge?.challengeToken) return;
+    setBusy(true);
+    clearFeedback();
+    try {
+      const res = await siteApi("login/verify-otp", {
+        method: "POST",
+        body: {
+          challengeToken: loginChallenge.challengeToken,
+          otpCode: otp.trim(),
+        },
+      });
+      setOtp("");
+      setLoginChallenge(null);
       onAuthSuccess(res);
+    } catch (err) {
+      setStatus({ text: err.message, ok: false });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResendLoginOtp = async () => {
+    if (!loginChallenge?.challengeToken) return;
+    setBusy(true);
+    clearFeedback();
+    try {
+      const res = await siteApi("login/resend-otp", {
+        method: "POST",
+        body: { challengeToken: loginChallenge.challengeToken },
+      });
+      setStatus({ text: res.message || "Fresh login OTP sent!", ok: true });
     } catch (err) {
       setStatus({ text: err.message, ok: false });
     } finally {
@@ -284,8 +339,9 @@ export default function SiteAuthPage({ user, onAuthSuccess, onLogout }) {
             </div>
           )}
 
-          {tab === "login" && (
+          {tab === "login" && !loginChallenge && (
             <form className="site-auth-form" onSubmit={handleLogin}>
+              <div className="step-indicator">Step 1 of 2 — Enter Account &amp; Password</div>
               <label>
                 <span>Email, @Username, or Phone</span>
                 <div className="site-input-wrap">
@@ -295,6 +351,7 @@ export default function SiteAuthPage({ user, onAuthSuccess, onLogout }) {
                     placeholder="you@gmail.com or @username"
                     value={loginId}
                     onChange={(e) => setLoginId(e.target.value)}
+                    autoComplete="username"
                     required
                   />
                 </div>
@@ -309,13 +366,68 @@ export default function SiteAuthPage({ user, onAuthSuccess, onLogout }) {
                     placeholder="Enter your password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
+                    autoComplete="current-password"
                     required
                   />
                 </div>
               </label>
 
               <button type="submit" className="btn btn-dual site-submit-btn" disabled={busy}>
-                <span>{busy ? "Signing In..." : "Sign In"}</span>
+                <span>{busy ? "Verifying Password..." : "Verify Password & Send OTP"}</span>
+                <FiArrowRight />
+              </button>
+            </form>
+          )}
+
+          {tab === "login" && loginChallenge && (
+            <form className="site-auth-form" onSubmit={handleVerifyLoginOtp}>
+              <div className="step-indicator">Step 2 of 2 — Enter 6-Digit Login OTP</div>
+              <div className="verified-target-bar">
+                <span>
+                  <FiCheckCircle /> Password verified · OTP sent to{" "}
+                  <strong>{loginChallenge.maskedTarget}</strong>
+                </span>
+                <button
+                  type="button"
+                  className="mini-link-btn"
+                  onClick={() => {
+                    setLoginChallenge(null);
+                    setOtp("");
+                    clearFeedback();
+                  }}
+                >
+                  Change Account
+                </button>
+              </div>
+
+              <div className="site-otp-row">
+                <label style={{ flex: 1 }}>
+                  <span>6-Digit Login OTP</span>
+                  <div className="site-input-wrap">
+                    <FiKey />
+                    <input
+                      type="text"
+                      placeholder="123456"
+                      maxLength={6}
+                      value={otp}
+                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
+                      autoComplete="one-time-code"
+                      required
+                    />
+                  </div>
+                </label>
+                <button
+                  type="button"
+                  className="btn ghost site-otp-send-btn"
+                  onClick={handleResendLoginOtp}
+                  disabled={busy}
+                >
+                  Resend OTP
+                </button>
+              </div>
+
+              <button type="submit" className="btn btn-dual site-submit-btn" disabled={busy}>
+                <span>{busy ? "Signing In..." : "Verify OTP & Sign In"}</span>
                 <FiArrowRight />
               </button>
             </form>
